@@ -1,0 +1,103 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Mail } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { PROFILE_META } from '../data/profile';
+import { UI_TRANSLATIONS } from '../data/translations';
+
+export const Footer: React.FC = () => {
+  const { t } = useLanguage();
+  const year = new Date().getFullYear();
+
+  return (
+    <footer className="mt-24 border-t border-[#E7E2D8] bg-white">
+      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="md:col-span-6">
+            <p className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
+              {PROFILE_META.name}
+            </p>
+            <div className="mt-3 h-px w-12 bg-[#B89552]" />
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-[#57534E]">
+              {t(PROFILE_META.affiliation)}. {t(UI_TRANSLATIONS.footer.statement)}
+            </p>
+            <a
+              href={`mailto:${PROFILE_META.email}`}
+              className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#0B1F2A] transition-colors hover:text-[#B89552]"
+            >
+              <Mail className="h-4 w-4 text-[#B89552]" />
+              {PROFILE_META.email}
+            </a>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#57534E] uppercase">
+              {t(UI_TRANSLATIONS.footer.navigation)}
+            </p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link to="/" className="text-[#57534E] transition-colors hover:text-[#0B1F2A]">
+                  {t(UI_TRANSLATIONS.nav.home)}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/profil"
+                  className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
+                >
+                  {t(UI_TRANSLATIONS.nav.profile)}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/karya"
+                  className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
+                >
+                  {t(UI_TRANSLATIONS.nav.publications)}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/kontak"
+                  className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
+                >
+                  {t(UI_TRANSLATIONS.nav.contact)}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#57534E] uppercase">
+              {t(UI_TRANSLATIONS.footer.academicProfiles)}
+            </p>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              {PROFILE_META.academicLinks
+                .filter((link) => link.type !== 'email')
+                .map((link) => (
+                  <li key={link.label}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[#57534E] transition-colors hover:text-[#0B1F2A]"
+                    >
+                      {link.label}
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#B89552]" />
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#E7E2D8] pt-6 text-xs text-[#57534E] sm:flex-row sm:items-center">
+          <p>
+            &copy; {year} {PROFILE_META.name}. {t(UI_TRANSLATIONS.footer.rights)}
+          </p>
+          <p>{t(PROFILE_META.location)}</p>
+        </div>
+      </div>
+    </footer>
+  );
+};

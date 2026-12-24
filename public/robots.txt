@@ -1,0 +1,5 @@
+# STAGING PROTECTION: Change Disallow: / to Allow: / before final production launch
+User-agent: *
+Disallow: /
+
+Sitemap: https://adeheryana.vardh.web.id/sitemap.xml

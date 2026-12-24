@@ -1,0 +1,71 @@
+import React, { useEffect } from 'react';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { LanguageProvider } from './context/LanguageContext';
+import { Navbar } from './components/Navbar';
+import { Footer } from './components/Footer';
+import { Home } from './components/Home';
+import { Profile } from './components/Profile';
+import { PublicationsAndOpinions } from './components/PublicationsAndOpinions';
+import { ActivitiesContact } from './components/ActivitiesContact';
+import { LUXURY_EASE, ScrollProgressBar } from './components/MotionPrimitives';
+
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [pathname]);
+  return null;
+};
+
+const AnimatedRoutes: React.FC = () => {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8 }}
+        transition={{ duration: 0.3, ease: LUXURY_EASE }}
+      >
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/profil" element={<Profile />} />
+          <Route path="/karya" element={<PublicationsAndOpinions />} />
+          <Route path="/kontak" element={<ActivitiesContact />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
+          <ScrollToTop />
+          <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FBF9F5] text-[#141413]">
+            <ScrollProgressBar />
+            <Navbar />
+            <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
+              <AnimatedRoutes />
+            </main>
+            <Footer />
+          </div>
+        </BrowserRouter>
+      </MotionConfig>
+    </LanguageProvider>
+  );
+};
+
+export default App;

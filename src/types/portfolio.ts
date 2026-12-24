@@ -1,0 +1,115 @@
+export type Language = 'id' | 'en';
+
+export interface Localized<T = string> {
+  id: T;
+  en: T;
+}
+
+export type PublicationCategoryKey = 'all' | 'journal' | 'book' | 'module';
+
+export interface AcademicLink {
+  label: string;
+  handle: Localized<string>;
+  url: string;
+  type: 'scholar' | 'sinta' | 'orcid' | 'linkedin' | 'email';
+}
+
+export interface ProfileMeta {
+  name: string;
+  shortName: string;
+  credentials: string;
+  eyebrow: Localized<string>;
+  tagline: Localized<string>;
+  affiliation: Localized<string>;
+  bio: Localized<string>;
+  extendedBio: Localized<string>;
+  location: Localized<string>;
+  roleBadge: Localized<string>;
+  email: string;
+  officeHours: Localized<string>;
+  portraitUrl: string;
+  portraitAlt: Localized<string>;
+  expertise: Localized<string[]>;
+  academicLinks: AcademicLink[];
+}
+
+export interface StatItem {
+  value: string;
+  label: Localized<string>;
+  sublabel: Localized<string>;
+}
+
+export interface EducationItem {
+  id: string;
+  degree: Localized<string>;
+  field: Localized<string>;
+  institution: Localized<string>;
+  period: string;
+  dissertation?: Localized<string>;
+  honors?: Localized<string>;
+}
+
+export interface ExperienceItem {
+  id: string;
+  role: Localized<string>;
+  institution: Localized<string>;
+  period: Localized<string>;
+  type: Localized<string>;
+  description: Localized<string>;
+}
+
+export interface CertificationItem {
+  id: string;
+  title: Localized<string>;
+  issuer: Localized<string>;
+  year: string;
+  credentialCode?: string;
+}
+
+export interface AwardItem {
+  id: string;
+  year: string;
+  title: Localized<string>;
+  institution: Localized<string>;
+  description: Localized<string>;
+}
+
+export interface PublicationItem {
+  id: string;
+  title: Localized<string>;
+  categoryKey: Exclude<PublicationCategoryKey, 'all'>;
+  year: number;
+  publisher: Localized<string>;
+  authors: string;
+  doiOrIsbn: string;
+  abstract: Localized<string>;
+  keywords: Localized<string[]>;
+  pages: Localized<string>;
+  fileSize: string;
+  pdfPath: string;
+  pdfFilename: string;
+  featured?: boolean;
+}
+
+export interface OpinionArticle {
+  id: string;
+  title: Localized<string>;
+  subtitle: Localized<string>;
+  category: Localized<string>;
+  date: Localized<string>;
+  readingTime: Localized<string>;
+  excerpt: Localized<string>;
+  paragraphs: Localized<string[]>;
+  keyTakeaways: Localized<string[]>;
+}
+
+export interface OngoingActivity {
+  id: string;
+  title: Localized<string>;
+  category: Localized<string>;
+  period: Localized<string>;
+  partner: Localized<string>;
+  description: Localized<string>;
+  statusNote: Localized<string>;
+  featured?: boolean;
+}
