@@ -17,6 +17,46 @@ export const SPRING_SNAPPY = {
   mass: 0.85,
 };
 
+interface InteractiveHeadingProps {
+  as?: 'h1' | 'h2';
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+  animateEntrance?: boolean;
+}
+
+export const InteractiveHeading: React.FC<InteractiveHeadingProps> = ({
+  as = 'h1',
+  id,
+  className = '',
+  children,
+  animateEntrance = false,
+}) => {
+  const [isHighlighted, setIsHighlighted] = useState(false);
+
+  const Tag = as === 'h1' ? motion.h1 : motion.h2;
+
+  return (
+    <Tag
+      id={id}
+      onClick={() => setIsHighlighted((prev) => !prev)}
+      initial={animateEntrance ? { opacity: 0, y: 18 } : undefined}
+      animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
+      transition={
+        animateEntrance
+          ? { duration: 0.55, delay: 0.08, ease: LUXURY_EASE }
+          : { duration: 0.2 }
+      }
+      whileTap={{ scale: 0.992 }}
+      className={`cursor-pointer select-none transition-colors duration-300 ${
+        isHighlighted ? 'text-[#B89552]' : 'text-[#0B1F2A] hover:text-[#B89552]'
+      } ${className}`}
+    >
+      {children}
+    </Tag>
+  );
+};
+
 export const ScrollProgressBar: React.FC = () => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {

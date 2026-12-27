@@ -18,7 +18,7 @@ import { ONGOING_ACTIVITIES } from '../data/activities';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
-import { LUXURY_EASE, Reveal } from './MotionPrimitives';
+import { InteractiveHeading, LUXURY_EASE, Reveal } from './MotionPrimitives';
 
 interface FormState {
   name: string;
@@ -142,12 +142,13 @@ export const ActivitiesContact: React.FC = () => {
             <span aria-hidden="true" className="h-px w-8 bg-[#B89552]" />
             {t(UI_TRANSLATIONS.contact.activitiesEyebrow)}
           </p>
-          <h1
+          <InteractiveHeading
+            as="h1"
             id="heading-activities"
-            className="font-editorial mt-3 text-4xl font-semibold text-[#0B1F2A] sm:text-5xl"
+            className="font-editorial mt-3 text-4xl font-semibold sm:text-5xl"
           >
             {t(UI_TRANSLATIONS.contact.activitiesHeading)}
-          </h1>
+          </InteractiveHeading>
           <p className="mt-4 max-w-2xl text-[15px] leading-[1.8] text-[#57534E]">
             {t(UI_TRANSLATIONS.contact.activitiesLead)}
           </p>
@@ -206,12 +207,13 @@ export const ActivitiesContact: React.FC = () => {
             <p className="text-[11px] font-semibold tracking-[0.16em] text-[#B89552] uppercase">
               {t(UI_TRANSLATIONS.contact.contactEyebrow)}
             </p>
-            <h2
+            <InteractiveHeading
+              as="h2"
               id="heading-contact"
-              className="font-editorial mt-2 text-3xl font-semibold text-[#0B1F2A] sm:text-4xl"
+              className="font-editorial mt-2 text-3xl font-semibold sm:text-4xl"
             >
               {t(UI_TRANSLATIONS.contact.contactHeading)}
-            </h2>
+            </InteractiveHeading>
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#57534E]">
               {t(UI_TRANSLATIONS.contact.contactLead)}
             </p>

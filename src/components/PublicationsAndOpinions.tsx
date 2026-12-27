@@ -8,7 +8,7 @@ import { UI_TRANSLATIONS } from '../data/translations';
 import { Publications } from './Publications';
 import { Opinions } from './Opinions';
 import { SEO } from './SEO';
-import { LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
+import { InteractiveHeading, LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 
 export const PublicationsAndOpinions: React.FC = () => {
   const { t } = useLanguage();
@@ -28,9 +28,12 @@ export const PublicationsAndOpinions: React.FC = () => {
           <span aria-hidden="true" className="h-px w-8 bg-[#B89552]" />
           {t(UI_TRANSLATIONS.works.eyebrow)}
         </p>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#0B1F2A] sm:text-5xl">
+        <InteractiveHeading
+          as="h1"
+          className="font-editorial mt-3 text-4xl font-semibold sm:text-5xl"
+        >
           {t(UI_TRANSLATIONS.works.heading)}
-        </h1>
+        </InteractiveHeading>
         <p className="mt-4 max-w-2xl text-[15px] leading-[1.8] text-[#57534E]">
           {t(UI_TRANSLATIONS.works.lead)}
         </p>

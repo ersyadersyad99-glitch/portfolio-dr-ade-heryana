@@ -15,6 +15,7 @@ import { PUBLICATIONS_LIST } from '../data/publications';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
 import {
+  InteractiveHeading,
   InteractivePortraitCard,
   LUXURY_EASE,
   Reveal,
@@ -72,14 +73,13 @@ export const Home: React.FC = () => {
               <span>{t(PROFILE_META.eyebrow)}</span>
             </motion.div>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.08, ease: LUXURY_EASE }}
-              className="font-editorial mt-5 text-[26px] leading-[1.15] font-semibold whitespace-nowrap text-[#0B1F2A] sm:text-4xl lg:text-[42px] xl:text-[46px]"
+            <InteractiveHeading
+              as="h1"
+              animateEntrance
+              className="font-editorial mt-5 text-[26px] leading-[1.15] font-semibold whitespace-nowrap sm:text-4xl lg:text-[42px] xl:text-[46px]"
             >
               {PROFILE_META.name}
-            </motion.h1>
+            </InteractiveHeading>
 
             <motion.p
               initial={{ opacity: 0, y: 14 }}
@@ -182,9 +182,12 @@ export const Home: React.FC = () => {
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#B89552] uppercase">
                 {t(UI_TRANSLATIONS.home.activitiesEyebrow)}
               </p>
-              <h2 className="font-editorial mt-1.5 text-3xl font-semibold text-[#0B1F2A] sm:text-4xl">
+              <InteractiveHeading
+                as="h2"
+                className="font-editorial mt-1.5 text-3xl font-semibold sm:text-4xl"
+              >
                 {t(UI_TRANSLATIONS.home.activitiesHeading)}
-              </h2>
+              </InteractiveHeading>
             </div>
             <Link
               to="/kontak"
@@ -246,9 +249,12 @@ export const Home: React.FC = () => {
               <p className="text-[11px] font-semibold tracking-[0.16em] text-[#B89552] uppercase">
                 {t(UI_TRANSLATIONS.home.publicationsEyebrow)}
               </p>
-              <h2 className="font-editorial mt-1.5 text-3xl font-semibold text-[#0B1F2A] sm:text-4xl">
+              <InteractiveHeading
+                as="h2"
+                className="font-editorial mt-1.5 text-3xl font-semibold sm:text-4xl"
+              >
                 {t(UI_TRANSLATIONS.home.publicationsHeading)}
-              </h2>
+              </InteractiveHeading>
             </div>
             <Link
               to="/karya"

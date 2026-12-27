@@ -11,7 +11,12 @@ import {
 } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
-import { LUXURY_EASE, Reveal, SPRING_SNAPPY } from './MotionPrimitives';
+import {
+  InteractiveHeading,
+  LUXURY_EASE,
+  Reveal,
+  SPRING_SNAPPY,
+} from './MotionPrimitives';
 
 type ProfileSectionFilter = 'all' | 'education' | 'experience' | 'certifications' | 'awards';
 
@@ -44,9 +49,12 @@ export const Profile: React.FC = () => {
           <span aria-hidden="true" className="h-px w-8 bg-[#B89552]" />
           {t(UI_TRANSLATIONS.profile.eyebrow)}
         </p>
-        <h1 className="font-editorial mt-3 text-4xl font-semibold text-[#0B1F2A] sm:text-5xl">
+        <InteractiveHeading
+          as="h1"
+          className="font-editorial mt-3 text-4xl font-semibold sm:text-5xl"
+        >
           {t(UI_TRANSLATIONS.profile.heading)}
-        </h1>
+        </InteractiveHeading>
         <p className="mt-4 max-w-3xl text-[15px] leading-[1.8] text-[#57534E]">
           {t(PROFILE_META.extendedBio)}
         </p>
@@ -96,12 +104,13 @@ export const Profile: React.FC = () => {
                 <GraduationCap className="h-5 w-5 text-[#B89552]" />
               </div>
               <div>
-                <h2
+                <InteractiveHeading
+                  as="h2"
                   id="heading-education"
-                  className="font-editorial text-3xl font-semibold text-[#0B1F2A]"
+                  className="font-editorial text-3xl font-semibold"
                 >
                   {t(UI_TRANSLATIONS.profile.education.title)}
-                </h2>
+                </InteractiveHeading>
                 <p className="text-xs text-[#57534E]">
                   {t(UI_TRANSLATIONS.profile.education.subtitle)}
                 </p>
@@ -166,12 +175,13 @@ export const Profile: React.FC = () => {
                 <Briefcase className="h-5 w-5 text-[#B89552]" />
               </div>
               <div>
-                <h2
+                <InteractiveHeading
+                  as="h2"
                   id="heading-experience"
-                  className="font-editorial text-3xl font-semibold text-[#0B1F2A]"
+                  className="font-editorial text-3xl font-semibold"
                 >
                   {t(UI_TRANSLATIONS.profile.experience.title)}
-                </h2>
+                </InteractiveHeading>
                 <p className="text-xs text-[#57534E]">
                   {t(UI_TRANSLATIONS.profile.experience.subtitle)}
                 </p>
@@ -229,12 +239,13 @@ export const Profile: React.FC = () => {
                 <BadgeCheck className="h-5 w-5 text-[#B89552]" />
               </div>
               <div>
-                <h2
+                <InteractiveHeading
+                  as="h2"
                   id="heading-certifications"
-                  className="font-editorial text-3xl font-semibold text-[#0B1F2A]"
+                  className="font-editorial text-3xl font-semibold"
                 >
                   {t(UI_TRANSLATIONS.profile.certifications.title)}
-                </h2>
+                </InteractiveHeading>
                 <p className="text-xs text-[#57534E]">
                   {t(UI_TRANSLATIONS.profile.certifications.subtitle)}
                 </p>
@@ -285,12 +296,13 @@ export const Profile: React.FC = () => {
                 <Award className="h-5 w-5 text-[#B89552]" />
               </div>
               <div>
-                <h2
+                <InteractiveHeading
+                  as="h2"
                   id="heading-awards"
-                  className="font-editorial text-3xl font-semibold text-[#0B1F2A]"
+                  className="font-editorial text-3xl font-semibold"
                 >
                   {t(UI_TRANSLATIONS.profile.awards.title)}
-                </h2>
+                </InteractiveHeading>
                 <p className="text-xs text-[#57534E]">
                   {t(UI_TRANSLATIONS.profile.awards.subtitle)}
                 </p>
