@@ -4,22 +4,22 @@ export const ONGOING_ACTIVITIES: OngoingActivity[] = [
   {
     id: 'act-1',
     title: {
-      id: 'Satgas Kesehatan (Health Task Force) — Kemenko PMK',
-      en: 'Health Task Force — Coordinating Ministry for Human Development & Cultural Affairs (Kemenko PMK)',
+      id: 'Konsultan Data Kesehatan Masyarakat & Optimasi Sistem Kesehatan',
+      en: 'Public Health Data Consulting & Health System Optimization',
     },
-    category: { id: 'Kebijakan & Konsultansi', en: 'Policy & Advisory' },
-    period: { id: '2026 – Sekarang', en: '2026 – Present' },
+    category: { id: 'Konsultansi', en: 'Advisory' },
+    period: { id: '2024 – Sekarang', en: '2024 – Present' },
     partner: {
-      id: 'Kemenko PMK Republik Indonesia',
-      en: 'Kemenko PMK Republic of Indonesia',
+      id: 'Kemitraan Institusi Kesehatan, Riset & Organisasi Strategis',
+      en: 'Healthcare Institutions, Research & Strategic Organizations',
     },
     description: {
-      id: 'Berperan dalam perumusan kebijakan kesehatan lintas sektor, sinkronisasi program ketahanan kesehatan nasional, serta kajian kesiapsiagaan krisis kesehatan masyarakat.',
-      en: 'Contributing to cross-sectoral health policy formulation, national health resilience synchronization, and public health crisis preparedness assessments.',
+      id: 'Memberikan pendampingan tata kelola dan analitik data kesehatan masyarakat, evaluasi kebijakan berbasis bukti, serta optimasi sistem layanan kesehatan.',
+      en: 'Providing advisory on public health data governance and analytics, evidence-based policy evaluation, and healthcare delivery system optimization.',
     },
     statusNote: {
-      id: 'Penugasan Aktif Satgas Kesehatan 2026',
-      en: 'Active 2026 National Health Task Force Mandate',
+      id: 'Konsultansi & Pendampingan Data Aktif',
+      en: 'Active Data & Systems Advisory',
     },
     featured: true,
   },

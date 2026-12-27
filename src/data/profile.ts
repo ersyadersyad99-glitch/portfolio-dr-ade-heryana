@@ -20,8 +20,8 @@ export const PROFILE_META: ProfileMeta = {
     en: 'Academic · Researcher · Public Health Consultant',
   },
   tagline: {
-    id: 'Ketua Program Studi Kesehatan Masyarakat Universitas Esa Unggul · Satgas Kesehatan Kemenko PMK',
-    en: 'Head of Public Health Department, Universitas Esa Unggul · Health Task Force, Kemenko PMK',
+    id: 'Ketua Program Studi Kesehatan Masyarakat Universitas Esa Unggul · Konsultan Data Kesehatan Masyarakat',
+    en: 'Head of Public Health Department, Universitas Esa Unggul · Public Health Data Consultant',
   },
   affiliation: {
     id: 'Program Studi Ilmu Kesehatan Masyarakat — Universitas Esa Unggul',
@@ -32,8 +32,8 @@ export const PROFILE_META: ProfileMeta = {
     en: 'Academic (Lector 200), researcher, and public health consultant specializing in Healthcare Management, Health Policy, Health Systems, Data Management, and System Optimization.',
   },
   extendedBio: {
-    id: 'Menggabungkan pengalaman lebih dari tiga dekade lintas industri farmasi, diagnostik laboratorium, organisasi masyarakat sipil, penanganan kebencanaan nasional (BNPB & Kemenko PMK), hingga kepemimpinan akademik di Universitas Esa Unggul. Berkomitmen menjembatani riset kesehatan masyarakat berbasis data dengan kebijakan publik yang adaptif.',
-    en: 'Bringing over three decades of cross-sector experience spanning the pharmaceutical industry, clinical diagnostics, civil society programs, national health crisis task forces (BNPB & Kemenko PMK), and academic leadership at Universitas Esa Unggul. Committed to bridging data-driven public health research with resilient public policy.',
+    id: 'Menggabungkan pengalaman lebih dari tiga dekade lintas industri farmasi, diagnostik laboratorium, organisasi masyarakat sipil, penanganan kebencanaan nasional (BNPB), konsultansi data kesehatan masyarakat, hingga kepemimpinan akademik di Universitas Esa Unggul. Berkomitmen menjembatani riset kesehatan masyarakat berbasis data dengan kebijakan publik yang adaptif.',
+    en: 'Bringing over three decades of cross-sector experience spanning the pharmaceutical industry, clinical diagnostics, civil society programs, national disaster task forces (BNPB), public health data consulting, and academic leadership at Universitas Esa Unggul. Committed to bridging data-driven public health research with resilient public policy.',
   },
   location: {
     id: 'Jakarta, Indonesia',
@@ -199,18 +199,18 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
   {
     id: 'exp-1',
     role: {
-      id: 'Anggota Health Task Force (Satgas Kesehatan)',
-      en: 'Member, Health Task Force',
+      id: 'Konsultan Data Kesehatan Masyarakat',
+      en: 'Public Health Data Consultant',
     },
     institution: {
-      id: 'Kementerian Koordinator Bidang Pembangunan Manusia dan Kebudayaan (Kemenko PMK)',
-      en: 'Coordinating Ministry for Human Development and Cultural Affairs (Kemenko PMK)',
+      id: 'Konsultansi Manajemen Data, Analitik & Optimasi Sistem Kesehatan',
+      en: 'Health Data Management, Analytics & System Optimization Advisory',
     },
-    period: { id: '2026 – Sekarang', en: '2026 – Present' },
-    type: { id: 'Kebijakan Nasional', en: 'National Policy' },
+    period: { id: '2024 – Sekarang', en: '2024 – Present' },
+    type: { id: 'Konsultansi', en: 'Consulting' },
     description: {
-      id: 'Mendukung perumusan rekomendasi kebijakan kesehatan strategis lintas kementerian, kesiapsiagaan krisis kesehatan, dan koordinasi program kesehatan masyarakat nasional.',
-      en: 'Supports cross-ministerial strategic health policy formulation, national health crisis preparedness, and public health program coordination.',
+      id: 'Mendampingi institusi kesehatan, organisasi, dan proyek strategis dalam tata kelola data kesehatan masyarakat, analitik epidemiologi, serta optimasi sistem pengambilan keputusan berbasis bukti.',
+      en: 'Advising healthcare institutions, organizations, and strategic projects on public health data governance, epidemiological analytics, and evidence-based decision system optimization.',
     },
   },
   {
@@ -457,18 +457,18 @@ export const AWARD_LIST: AwardItem[] = [
   },
   {
     id: 'awd-2',
-    year: '2026',
+    year: '2024',
     title: {
-      id: 'Penunjukan Tim Satgas Kesehatan Nasional (Kemenko PMK)',
-      en: 'Appointment to National Health Task Force (Kemenko PMK)',
+      id: 'Kontribusi Tim Pakar & Satgas Penanganan Wabah Nasional (BNPB)',
+      en: 'National Outbreak Task Force Contribution (BNPB)',
     },
     institution: {
-      id: 'Kementerian Koordinator Bidang Pembangunan Manusia dan Kebudayaan RI',
-      en: 'Coordinating Ministry for Human Development and Cultural Affairs',
+      id: 'Badan Nasional Penanggulangan Bencana (Covid-19, PMK & Rabies)',
+      en: 'National Agency for Disaster Management (Covid-19, FMD & Rabies)',
     },
     description: {
-      id: 'Dipercaya memperkuat perumusan kebijakan kesehatan lintas sektor dan ketahanan sistem kesehatan nasional setelah rekam jejak kontribusi pada Satgas Covid-19, PMK, dan Rabies di BNPB.',
-      en: 'Appointed to strengthen cross-sectoral national health policy and system resilience following consecutive national task force roles for Covid-19, FMD, and Rabies at BNPB.',
+      id: 'Dipercaya memperkuat analisis kebijakan, manajemen data epidemiologi, dan mitigasi risiko pada rangkaian penugasan Satgas Covid-19 (2020), PMK (2023), dan Rabies (2024) di BNPB.',
+      en: 'Entrusted to strengthen policy analysis, epidemiological data management, and risk mitigation across consecutive national task forces for Covid-19 (2020), FMD (2023), and Rabies (2024) at BNPB.',
     },
   },
   {

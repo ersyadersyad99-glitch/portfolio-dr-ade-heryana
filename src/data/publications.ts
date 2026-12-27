@@ -72,7 +72,7 @@ export const PUBLICATIONS_LIST: PublicationItem[] = [
     authors: 'Dr. Ade Heryana, S.St, M.KM',
     doiOrIsbn: 'POLICY STUDY · 2025–2026',
     abstract: {
-      id: 'Analisis kebijakan lintas sektor terhadap respons wabah zoonosis dan penyakit hewan strategis (PMK dan Rabies) di Indonesia, menekankan koordinasi BNPB, Kemenko PMK, surveilans terpadu, dan optimasi sistem kesiapsiagaan.',
+      id: 'Analisis kebijakan lintas sektor terhadap respons wabah zoonosis dan penyakit hewan strategis (PMK dan Rabies) di Indonesia, menekankan koordinasi lintas lembaga, surveilans terpadu, dan optimasi sistem kesiapsiagaan.',
       en: 'Cross-sectoral policy analysis of strategic animal disease and zoonotic outbreak responses (FMD and Rabies) in Indonesia, highlighting multi-agency coordination, integrated surveillance, and preparedness system optimization.',
     },
     keywords: {
