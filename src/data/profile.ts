@@ -11,35 +11,39 @@ export const PROFILE_META: ProfileMeta = {
   name: 'Dr. Ade Heryana, S.St, M.KM',
   shortName: 'Dr. Ade Heryana',
   credentials: 'S.St, M.KM',
+  navSubtitle: {
+    id: 'Akademisi - Peneliti - Konsultan Kesehatan Masyarakat',
+    en: 'Academic - Researcher - Public Health Consultant',
+  },
   eyebrow: {
-    id: 'Akademisi · Peneliti · Kesehatan Masyarakat',
-    en: 'Academic · Researcher · Public Health',
+    id: 'Akademisi · Peneliti · Konsultan Kesehatan Masyarakat',
+    en: 'Academic · Researcher · Public Health Consultant',
   },
   tagline: {
-    id: 'Pakar Manajemen Pelayanan Kesehatan, Epidemiologi Terapan & Kebijakan Publik',
-    en: 'Specialist in Healthcare Management, Applied Epidemiology & Health Policy',
+    id: 'Ketua Program Studi Kesehatan Masyarakat Universitas Esa Unggul · Satgas Kesehatan Kemenko PMK',
+    en: 'Head of Public Health Department, Universitas Esa Unggul · Health Task Force, Kemenko PMK',
   },
   affiliation: {
-    id: 'Program Studi Kesehatan Masyarakat — Fakultas Ilmu-Ilmu Kesehatan',
-    en: 'Department of Public Health — Faculty of Health Sciences',
+    id: 'Program Studi Ilmu Kesehatan Masyarakat — Universitas Esa Unggul',
+    en: 'Department of Public Health Sciences — Universitas Esa Unggul',
   },
   bio: {
-    id: 'Dosen dan peneliti di bidang Ilmu Kesehatan Masyarakat dengan fokus kajian pada manajemen pelayanan kesehatan, epidemiologi terapan, biostatistika, serta metodologi penelitian kesehatan berbasis bukti di Indonesia.',
-    en: 'University lecturer and public health researcher focusing on healthcare service management, applied epidemiology, biostatistics, and evidence-based health research methodology across Indonesia.',
+    id: 'Akademisi (Lektor 200), peneliti, dan konsultan kesehatan masyarakat dengan kepakaran di bidang Manajemen Pelayanan Kesehatan, Kebijakan Kesehatan, Sistem Kesehatan, Manajemen Data, serta Optimasi Sistem.',
+    en: 'Academic (Lector 200), researcher, and public health consultant specializing in Healthcare Management, Health Policy, Health Systems, Data Management, and System Optimization.',
   },
   extendedBio: {
-    id: 'Berpengalaman lebih dari 16 tahun dalam pengajaran perguruan tinggi, penyusunan kebijakan kesehatan daerah, serta pendampingan riset operasional rumah sakit dan puskesmas. Aktif menulis buku ajar, modul metodologi penelitian, dan esai kebijakan publik untuk menjembatani temuan ilmiah dengan praktik layanan kesehatan.',
-    en: 'With over 16 years of experience spanning higher education, regional health policy formulation, and operational research advisory for hospitals and primary care clinics, he actively authors textbooks, research methodology modules, and policy essays that bridge empirical scholarship with healthcare delivery.',
+    id: 'Menggabungkan pengalaman lebih dari tiga dekade lintas industri farmasi, diagnostik laboratorium, organisasi masyarakat sipil, penanganan kebencanaan nasional (BNPB & Kemenko PMK), hingga kepemimpinan akademik di Universitas Esa Unggul. Berkomitmen menjembatani riset kesehatan masyarakat berbasis data dengan kebijakan publik yang adaptif.',
+    en: 'Bringing over three decades of cross-sector experience spanning the pharmaceutical industry, clinical diagnostics, civil society programs, national health crisis task forces (BNPB & Kemenko PMK), and academic leadership at Universitas Esa Unggul. Committed to bridging data-driven public health research with resilient public policy.',
   },
   location: {
     id: 'Jakarta, Indonesia',
     en: 'Jakarta, Indonesia',
   },
   roleBadge: {
-    id: 'Lektor Kepala · Kesehatan Masyarakat',
-    en: 'Associate Professor · Public Health',
+    id: 'Lektor (200) · Universitas Esa Unggul',
+    en: 'Lector (200) · Universitas Esa Unggul',
   },
-  email: 'ade.heryana@akademik-kesmas.ac.id',
+  email: 'heryana@esaunggul.ac.id',
   officeHours: {
     id: 'Senin – Jumat, 09.00 – 16.00 WIB (dengan janji temu)',
     en: 'Monday – Friday, 09:00 – 16:00 WIB (by appointment)',
@@ -51,52 +55,55 @@ export const PROFILE_META: ProfileMeta = {
   },
   expertise: {
     id: [
-      'Manajemen & Kebijakan Kesehatan',
-      'Biostatistika & Metodologi Penelitian',
-      'Epidemiologi Penyakit Tidak Menular',
-      'Manajemen Mutu Rumah Sakit',
-      'Sistem Informasi Kesehatan',
+      'Healthcare Management',
+      'Health Policy',
+      'Health System',
+      'Data Management',
+      'System Optimization',
     ],
     en: [
-      'Health Management & Policy',
-      'Biostatistics & Research Methodology',
-      'Non-Communicable Disease Epidemiology',
-      'Hospital Quality Governance',
-      'Health Information Systems',
+      'Healthcare Management',
+      'Health Policy',
+      'Health System',
+      'Data Management',
+      'System Optimization',
     ],
   },
   academicLinks: [
     {
       label: 'Google Scholar',
-      handle: { id: 'h-index 14 · 1.240+ Sitasi', en: 'h-index 14 · 1,240+ Citations' },
-      url: 'https://scholar.google.com',
+      handle: {
+        id: '2.309 Sitasi · h-index 18 · i10-index 44',
+        en: '2,309 Citations · h-index 18 · i10-index 44',
+      },
+      url: 'https://scholar.google.co.id/citations?user=hZlegOEAAAAJ&hl=en',
       type: 'scholar',
     },
     {
-      label: 'SINTA Kemdikbudristek',
-      handle: { id: 'SINTA Score Overall 1.482', en: 'SINTA Overall Score 1,482' },
-      url: 'https://sinta.kemdikbud.go.id',
-      type: 'sinta',
-    },
-    {
-      label: 'ORCID iD',
-      handle: { id: '0000-0002-7491-382X', en: '0000-0002-7491-382X' },
-      url: 'https://orcid.org',
+      label: 'ResearchGate',
+      handle: {
+        id: 'Score 5.222 · 745 Sitasi · h-index 12',
+        en: 'Score 5,222 · 745 Citations · h-index 12',
+      },
+      url: 'https://www.researchgate.net/profile/Ade-Heryana',
       type: 'orcid',
     },
     {
-      label: 'LinkedIn',
-      handle: { id: 'linkedin.com/in/ade-heryana-mkm', en: 'linkedin.com/in/ade-heryana-mkm' },
-      url: 'https://linkedin.com',
-      type: 'linkedin',
+      label: 'SINTA Kemdikbudristek',
+      handle: {
+        id: 'Score Overall 1.090 · Score 3Yr 308',
+        en: 'Overall Score 1,090 · 3Yr Score 308',
+      },
+      url: 'https://sinta.kemdikbud.go.id/authors/profile/6007426',
+      type: 'sinta',
     },
     {
-      label: 'Email',
+      label: 'Email Resmi',
       handle: {
-        id: 'ade.heryana@akademik-kesmas.ac.id',
-        en: 'ade.heryana@akademik-kesmas.ac.id',
+        id: 'heryana@esaunggul.ac.id',
+        en: 'heryana@esaunggul.ac.id',
       },
-      url: 'mailto:ade.heryana@akademik-kesmas.ac.id',
+      url: 'mailto:heryana@esaunggul.ac.id',
       type: 'email',
     },
   ],
@@ -104,24 +111,36 @@ export const PROFILE_META: ProfileMeta = {
 
 export const QUICK_STATS: StatItem[] = [
   {
-    value: '16+',
+    value: '30+',
     label: { id: 'Tahun Pengalaman', en: 'Years of Experience' },
-    sublabel: { id: 'Akademik, Riset & Konsultansi', en: 'Academia, Research & Advisory' },
+    sublabel: {
+      id: 'Industri, Kesehatan, Akademik & Konsultansi',
+      en: 'Industry, Healthcare, Academia & Advisory',
+    },
   },
   {
-    value: '48',
-    label: { id: 'Publikasi Jurnal & Buku', en: 'Journals & Books' },
-    sublabel: { id: 'Nasional Terakreditasi & Internasional', en: 'Accredited National & International' },
+    value: '2.309',
+    label: { id: 'Sitasi Google Scholar', en: 'Google Scholar Citations' },
+    sublabel: {
+      id: 'h-index 18 · i10-index 44 (Okt 2026)',
+      en: 'h-index 18 · i10-index 44 (Oct 2026)',
+    },
   },
   {
-    value: '5',
-    label: { id: 'Kegiatan Aktif', en: 'Active Initiatives' },
-    sublabel: { id: 'Penelitian, Pengajaran & Pengabdian', en: 'Research, Teaching & Advisory' },
+    value: '1.090',
+    label: { id: 'SINTA Score Overall', en: 'SINTA Overall Score' },
+    sublabel: {
+      id: '3Yr Score 308 · ResearchGate 5.222',
+      en: '3Yr Score 308 · ResearchGate 5,222',
+    },
   },
   {
-    value: '1.240+',
-    label: { id: 'Sitasi Ilmiah', en: 'Scholarly Citations' },
-    sublabel: { id: 'Terindeks Google Scholar & SINTA', en: 'Indexed in Google Scholar & SINTA' },
+    value: '7',
+    label: { id: 'Riset & Kebijakan Strategis', en: 'Strategic Research Projects' },
+    sublabel: {
+      id: 'Mitigasi Wabah, Radiasi & Kesehatan Publik',
+      en: 'Outbreak Policy, Radiation & Public Health',
+    },
   },
 ];
 
@@ -130,65 +149,49 @@ export const EDUCATION_LIST: EducationItem[] = [
     id: 'edu-s3',
     degree: {
       id: 'Doktor (S3) Ilmu Kesehatan Masyarakat',
-      en: 'Doctor of Philosophy (Ph.D.) in Public Health',
+      en: 'Doctoral Degree (Ph.D.) in Public Health Sciences',
     },
     field: {
-      id: 'Peminatan Manajemen & Kebijakan Pelayanan Kesehatan',
-      en: 'Concentration in Healthcare Management & Policy',
+      id: 'Ilmu Kesehatan Masyarakat (Public Health Sciences)',
+      en: 'Public Health Sciences',
     },
     institution: {
-      id: 'Fakultas Kesehatan Masyarakat, Universitas Indonesia',
-      en: 'Faculty of Public Health, Universitas Indonesia',
+      id: 'Universitas Indonesia',
+      en: 'Universitas Indonesia',
     },
-    period: '2018 – 2022',
-    dissertation: {
-      id: 'Disertasi: Model Tata Kelola Mutu Terpadu dan Ketahanan Sistem Pelayanan Kesehatan Primer pada Era Transformasi Digital.',
-      en: 'Dissertation: Integrated Quality Governance Model and Primary Healthcare System Resilience in the Era of Digital Transformation.',
-    },
-    honors: {
-      id: 'Lulus dengan Predikat Sangat Memuaskan',
-      en: 'Graduated with High Distinction',
-    },
+    period: '2024',
   },
   {
     id: 'edu-s2',
     degree: {
       id: 'Magister Kesehatan Masyarakat (M.KM)',
-      en: 'Master of Public Health (M.KM / MPH)',
+      en: 'Master Degree (M.KM) in Public Health Science',
     },
     field: {
-      id: 'Peminatan Administrasi & Kebijakan Kesehatan (AKK)',
-      en: 'Concentration in Health Administration & Policy',
+      id: 'Ilmu Kesehatan Masyarakat (Public Health Science)',
+      en: 'Public Health Science',
     },
     institution: {
-      id: 'Fakultas Kesehatan Masyarakat, Universitas Indonesia',
-      en: 'Faculty of Public Health, Universitas Indonesia',
+      id: 'Universitas Indonesia',
+      en: 'Universitas Indonesia',
     },
-    period: '2011 – 2013',
-    dissertation: {
-      id: 'Tesis: Analisis Efisiensi Pembiayaan dan Kinerja Unit Rawat Jalan Rumah Sakit Umum Daerah pada Skema Jaminan Kesehatan.',
-      en: 'Thesis: Financing Efficiency and Outpatient Unit Performance Analysis of Regional Public Hospitals under National Health Insurance.',
-    },
+    period: '2015',
   },
   {
     id: 'edu-s1',
     degree: {
       id: 'Sarjana Sains Terapan (S.St)',
-      en: 'Bachelor of Applied Science (S.St)',
+      en: 'Undergraduate Degree (S.St) in Industrial Engineering & Management',
     },
     field: {
-      id: 'Manajemen Informasi Kesehatan & Rekam Medis',
-      en: 'Health Information Management & Medical Records',
+      id: 'Teknik & Manajemen Industri (Industrial Engineering & Management)',
+      en: 'Industrial Engineering & Management',
     },
     institution: {
-      id: 'Politeknik Kesehatan Kemenkes / Universitas Esa Unggul',
-      en: 'Health Polytechnic of MoH / Universitas Esa Unggul',
+      id: 'Politeknik STMI Jakarta, Kementerian Perindustrian RI',
+      en: 'Politeknik STMI Jakarta, Ministry of Industry (Kemenperin RI)',
     },
-    period: '2004 – 2008',
-    honors: {
-      id: 'Lulusan Terbaik Program Studi',
-      en: 'Valedictorian — Top Academic Graduate',
-    },
+    period: '1999',
   },
 ];
 
@@ -196,86 +199,154 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
   {
     id: 'exp-1',
     role: {
-      id: 'Dosen Tetap & Lektor Kepala',
-      en: 'Tenured Lecturer & Associate Professor',
+      id: 'Anggota Health Task Force (Satgas Kesehatan)',
+      en: 'Member, Health Task Force',
     },
     institution: {
-      id: 'Program Studi Kesehatan Masyarakat, Fakultas Ilmu-Ilmu Kesehatan',
-      en: 'Department of Public Health, Faculty of Health Sciences',
+      id: 'Kementerian Koordinator Bidang Pembangunan Manusia dan Kebudayaan (Kemenko PMK)',
+      en: 'Coordinating Ministry for Human Development and Cultural Affairs (Kemenko PMK)',
     },
-    period: { id: '2014 – Sekarang', en: '2014 – Present' },
-    type: { id: 'Akademik', en: 'Academic' },
+    period: { id: '2026 – Sekarang', en: '2026 – Present' },
+    type: { id: 'Kebijakan Nasional', en: 'National Policy' },
     description: {
-      id: 'Mengampu mata kuliah Metodologi Penelitian Kesehatan, Biostatistika Inferensial, Manajemen Mutu Pelayanan Kesehatan, serta membimbing skripsi, tesis, dan hibah penelitian dosen.',
-      en: 'Teaches Health Research Methodology, Inferential Biostatistics, and Healthcare Quality Management while supervising undergraduate/graduate theses and national research grants.',
+      id: 'Mendukung perumusan rekomendasi kebijakan kesehatan strategis lintas kementerian, kesiapsiagaan krisis kesehatan, dan koordinasi program kesehatan masyarakat nasional.',
+      en: 'Supports cross-ministerial strategic health policy formulation, national health crisis preparedness, and public health program coordination.',
     },
   },
   {
     id: 'exp-2',
     role: {
-      id: 'Ketua Pusat Kajian Kebijakan & Manajemen Kesehatan (PKKMK)',
-      en: 'Chair, Center for Health Policy & Management Studies (PKKMK)',
+      id: 'Ketua Program Studi Kesehatan Masyarakat (Head of Public Health Department)',
+      en: 'Head of Public Health Department',
     },
     institution: {
-      id: 'Lembaga Penelitian dan Pengabdian Masyarakat (LPPM)',
-      en: 'Institute for Research and Community Service (LPPM)',
+      id: 'Universitas Esa Unggul',
+      en: 'Universitas Esa Unggul',
     },
-    period: { id: '2022 – Sekarang', en: '2022 – Present' },
-    type: { id: 'Kepemimpinan Riset', en: 'Research Leadership' },
+    period: { id: '2025 – Sekarang', en: '2025 – Present' },
+    type: { id: 'Kepemimpinan Akademik', en: 'Academic Leadership' },
     description: {
-      id: 'Memimpin tim peneliti multidisiplin dalam kajian evaluasi program JKN, kesiapan transformasi layanan primer (ILP), serta pendampingan akreditasi rumah sakit daerah.',
-      en: 'Leads multidisciplinary research teams evaluating National Health Insurance (JKN) delivery, Primary Care Integration (ILP) readiness, and regional hospital accreditation.',
+      id: 'Memimpin tata kelola akademik, pengembangan kurikulum berbasis kompetensi kesehatan masyarakat, penjaminan mutu, dan kolaborasi riset Program Studi Kesehatan Masyarakat.',
+      en: 'Leads academic governance, competency-based public health curriculum innovation, quality assurance, and institutional research partnerships.',
     },
   },
   {
     id: 'exp-3',
     role: {
-      id: 'Tenaga Ahli & Konsultan Evaluasi Program Kesehatan',
-      en: 'Senior Advisor & Health Program Evaluation Consultant',
+      id: 'Komite Etik Mahasiswa (Student Ethics Committee)',
+      en: 'Student Ethics Committee',
     },
     institution: {
-      id: 'Kemitraan Dinas Kesehatan Daerah & Lembaga Riset Nasional',
-      en: 'Regional Health Offices & National Research Partnerships',
+      id: 'Universitas Esa Unggul',
+      en: 'Universitas Esa Unggul',
     },
-    period: { id: '2019 – Sekarang', en: '2019 – Present' },
-    type: { id: 'Konsultansi', en: 'Advisory' },
+    period: { id: '2024 – Sekarang', en: '2024 – Present' },
+    type: { id: 'Tata Kelola Kampus', en: 'University Governance' },
     description: {
-      id: 'Menyusun naskah akademik rencana strategis kesehatan daerah, audit sistem pelaporan epidemiologi, dan penguatan kapasitas analisis data kesehatan bagi tenaga puskesmas.',
-      en: 'Authors academic policy manuscripts for regional health strategic plans, audits epidemiological reporting systems, and builds health data literacy among primary care teams.',
+      id: 'Mengawal integritas akademik, etika kemahasiswaan, serta standar perilaku ilmiah di lingkungan Universitas Esa Unggul.',
+      en: 'Upholds academic integrity, student ethics governance, and scholarly conduct standards at Universitas Esa Unggul.',
     },
   },
   {
     id: 'exp-4',
     role: {
-      id: 'Koordinator Pengelola Jurnal Ilmiah Kesehatan Masyarakat',
-      en: 'Managing Editor, Journal of Public Health Science',
+      id: 'Satgas Penanganan Rabies, PMK & Covid-19 (Task Force)',
+      en: 'Rabies (2024), FMD (2023) & Covid-19 (2020) Task Force',
     },
     institution: {
-      id: 'Unit Publikasi Ilmiah Fakultas Ilmu-Ilmu Kesehatan',
-      en: 'Scientific Publication Unit, Faculty of Health Sciences',
+      id: 'Badan Nasional Penanggulangan Bencana (BNPB)',
+      en: 'National Agency for Disaster Management (BNPB)',
     },
-    period: { id: '2016 – 2021', en: '2016 – 2021' },
-    type: { id: 'Editorial', en: 'Editorial' },
+    period: { id: '2020 – 2024', en: '2020 – 2024' },
+    type: { id: 'Penanggulangan Krisis', en: 'Crisis Response' },
     description: {
-      id: 'Mengarahkan proses telaah sejawat (peer-review), tata kelola etika publikasi, hingga mengantarkan jurnal meraih akreditasi nasional SINTA 2.',
-      en: 'Directed double-blind peer review workflows and publication ethics governance, guiding the journal to national SINTA 2 accreditation.',
+      id: 'Terlibat aktif sebagai tim pakar dan satuan tugas nasional dalam analisis kebijakan, manajemen data epidemiologi, dan mitigasi wabah Covid-19 (2020), Penyakit Mulut dan Kuku/PMK (2023), serta Rabies (2024).',
+      en: 'Served on national disaster task forces providing policy analysis, epidemiological data management, and outbreak mitigation for Covid-19 (2020), Foot and Mouth Disease/FMD (2023), and Rabies (2024).',
     },
   },
   {
     id: 'exp-5',
     role: {
-      id: 'Analis Sistem Informasi & Rekam Medis',
-      en: 'Health Information Systems & Medical Records Analyst',
+      id: 'Project Consultant & Data Analytic Consultant',
+      en: 'Project Consultant & Data Analytic Consultant',
     },
     institution: {
-      id: 'Rumah Sakit Umum Rujukan Regional Jakarta',
-      en: 'Jakarta Regional Referral General Hospital',
+      id: 'Sterna Nusantara & Insurin Adhiraya',
+      en: 'Sterna Nusantara & Insurin Adhiraya',
     },
-    period: { id: '2008 – 2013', en: '2008 – 2013' },
-    type: { id: 'Praktisi', en: 'Clinical Operations' },
+    period: { id: '2024', en: '2024' },
+    type: { id: 'Konsultansi', en: 'Consulting' },
     description: {
-      id: 'Bertanggung jawab atas standarisasi pelaporan morbiditas rumah sakit, integrasi data klaim pelayanan, dan analisis indikator kinerja pelayanan (BOR, ALOS, TOI).',
-      en: 'Oversaw hospital morbidity reporting standardization, service claim data integration, and clinical utilization KPI analytics (BOR, ALOS, TOI).',
+      id: 'Memberikan layanan konsultansi proyek strategis bagi Sterna Nusantara serta konsultansi analitik dan manajemen data bagi Insurin Adhiraya.',
+      en: 'Delivered strategic project advisory for Sterna Nusantara and data analytics & management consulting for Insurin Adhiraya.',
+    },
+  },
+  {
+    id: 'exp-6',
+    role: {
+      id: 'Dosen Ilmu Kesehatan Masyarakat (Lektor 200)',
+      en: 'Public Health Lecturer (Lector 200)',
+    },
+    institution: {
+      id: 'Universitas Esa Unggul',
+      en: 'Universitas Esa Unggul',
+    },
+    period: { id: '2016 – Sekarang', en: '2016 – Present' },
+    type: { id: 'Akademik', en: 'Academic' },
+    description: {
+      id: 'Mengajar mata kuliah manajemen pelayanan kesehatan, kebijakan kesehatan, metodologi penelitian, dan manajemen data; membimbing riset dan publikasi ilmiah mahasiswa.',
+      en: 'Lectures on healthcare management, health policy, research methodology, and data management while supervising student research and scholarly publishing.',
+    },
+  },
+  {
+    id: 'exp-7',
+    role: {
+      id: 'Marketing Manager & Program Development',
+      en: 'Marketing Manager & Program Development',
+    },
+    institution: {
+      id: 'Klinik Asma & Alergi Dr. Indrajana (2015) · Yayasan Jakarta Plus Centre / LSM HIV/AIDS (2014)',
+      en: 'Dr. Indrajana Asthma & Allergy Clinic (2015) · Jakarta Plus Centre Foundation / HIV/AIDS NGO (2014)',
+    },
+    period: { id: '2014 – 2015', en: '2014 – 2015' },
+    type: { id: 'Manajemen Layanan & LSM', en: 'Healthcare & NGO' },
+    description: {
+      id: 'Memimpin strategi pemasaran layanan klinik spesialis serta merancang pengembangan program intervensi kesehatan masyarakat pada organisasi masyarakat sipil HIV/AIDS.',
+      en: 'Led specialist clinic marketing strategy and designed public health intervention programs for an HIV/AIDS civil society organization.',
+    },
+  },
+  {
+    id: 'exp-8',
+    role: {
+      id: 'Branch Manager, Regional Manager & Pharmacy Manager',
+      en: 'Branch Manager, Regional Manager & Pharmacy Manager',
+    },
+    institution: {
+      id: 'PT Cito Diagnostik Utama / Lab. Cito (2010) · Apotik Sabang Jakarta (2006)',
+      en: 'PT Cito Diagnostik Utama / Lab. Cito (2010) · Apotik Sabang Jakarta (2006)',
+    },
+    period: { id: '2006 – 2013', en: '2006 – 2013' },
+    type: { id: 'Manajemen Operasional', en: 'Healthcare Operations' },
+    description: {
+      id: 'Mengelola operasional cabang dan wilayah jaringan laboratorium diagnostik klinis serta manajemen operasional farmasi ritel di Jakarta.',
+      en: 'Directed branch and regional operations for a clinical diagnostic laboratory network and managed retail pharmacy operations in Jakarta.',
+    },
+  },
+  {
+    id: 'exp-9',
+    role: {
+      id: 'Logistic & Sales Supervisor · QC Inspector',
+      en: 'Logistic & Sales Supervisor · QC Inspector',
+    },
+    institution: {
+      id: 'PT Tunggal Sila Farma (1998) · PT Kalbe Farma (1993)',
+      en: 'PT Tunggal Sila Farma (1998) · PT Kalbe Farma (1993)',
+    },
+    period: { id: '1993 – 2005', en: '1993 – 2005' },
+    type: { id: 'Industri Farmasi', en: 'Pharmaceutical Industry' },
+    description: {
+      id: 'Membangun fondasi kuat di sistem mutu manufaktur farmasi (Quality Control), manajemen rantai pasok logistik, serta supervisi penjualan farmasi nasional.',
+      en: 'Built deep foundations in pharmaceutical manufacturing quality control, logistics supply chain supervision, and national pharmaceutical sales.',
     },
   },
 ];
@@ -283,144 +354,153 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
 export const CERTIFICATION_LIST: CertificationItem[] = [
   {
     id: 'cert-1',
-    title: {
-      id: 'Sertifikasi Pendidik Profesional (Serdos)',
-      en: 'National Certified Higher Education Lecturer (Serdos)',
-    },
-    issuer: {
-      id: 'Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi RI',
-      en: 'Ministry of Education, Culture, Research, and Technology (Indonesia)',
-    },
-    year: '2017',
-    credentialCode: 'SERDOS-KESMAS',
+    title: { id: 'Tuberculosis Control', en: 'Tuberculosis Control' },
+    issuer: { id: 'IAKMI – PPTI', en: 'IAKMI – PPTI' },
+    year: '2025',
   },
   {
     id: 'cert-2',
-    title: {
-      id: 'Certified Healthcare Quality & Patient Safety Auditor',
-      en: 'Certified Healthcare Quality & Patient Safety Auditor',
-    },
+    title: { id: 'Industrial Waste Management', en: 'Industrial Waste Management' },
     issuer: {
-      id: 'Komite Mutu & Keselamatan Pasien Indonesia',
-      en: 'Indonesian Healthcare Quality & Patient Safety Committee',
+      id: 'Badan Nasional Sertifikasi Profesi (BNSP)',
+      en: 'National Professional Certification Agency (BNSP)',
     },
-    year: '2023',
-    credentialCode: 'CHQ-2023-418',
+    year: '2024',
   },
   {
     id: 'cert-3',
-    title: {
-      id: 'Good Clinical & Epidemiological Research Practice (GCP)',
-      en: 'Good Clinical & Epidemiological Research Practice (GCP)',
-    },
-    issuer: {
-      id: 'WHO Tropical Disease Research / SEAMEO',
-      en: 'WHO Tropical Disease Research / SEAMEO',
-    },
-    year: '2022',
-    credentialCode: 'WHO-GCP-089',
+    title: { id: 'Personal Data Protection (PDP)', en: 'Personal Data Protection (PDP)' },
+    issuer: { id: 'Osnova', en: 'Osnova' },
+    year: '2024',
   },
   {
     id: 'cert-4',
-    title: {
-      id: 'Pelatihan Biostatistika Lanjut & Pemodelan Regresi dengan R',
-      en: 'Advanced Biostatistics & Regression Modeling in R',
-    },
+    title: { id: 'Certified Risk Associate', en: 'Certified Risk Associate' },
     issuer: {
-      id: 'Pusat Biostatistika & Informatika Kesehatan UI',
-      en: 'Center for Biostatistics & Health Informatics, Universitas Indonesia',
+      id: 'Badan Nasional Sertifikasi Profesi (BNSP)',
+      en: 'National Professional Certification Agency (BNSP)',
     },
-    year: '2021',
+    year: '2023',
   },
   {
     id: 'cert-5',
-    title: {
-      id: 'Reviewer Nasional Jurnal Ilmiah Terakreditasi (ARJUNA)',
-      en: 'National Accredited Scientific Journal Peer Reviewer (ARJUNA)',
-    },
-    issuer: {
-      id: 'Direktorat Riset, Teknologi, dan Pengabdian Masyarakat',
-      en: 'Directorate of Research, Technology, and Community Service',
-    },
-    year: '2020',
+    title: { id: 'Biosafety Resilience', en: 'Biosafety Resilience' },
+    issuer: { id: 'INDOHUN (Indonesia One Health University Network)', en: 'INDOHUN' },
+    year: '2023',
   },
   {
     id: 'cert-6',
+    title: { id: 'Air Pollution Threat', en: 'Air Pollution Threat' },
+    issuer: { id: 'Universitas Esa Unggul', en: 'Universitas Esa Unggul' },
+    year: '2023',
+  },
+  {
+    id: 'cert-7',
+    title: { id: 'Imported Animal Biosecurity Policy', en: 'Imported Animal Biosecurity Policy' },
+    issuer: { id: 'Badan Karantina Indonesia (Barantin)', en: 'Indonesian Quarantine Agency (Barantin)' },
+    year: '2023',
+  },
+  {
+    id: 'cert-8',
+    title: { id: 'FMD Outbreak: After-Action Review', en: 'FMD Outbreak: After-Action Review' },
+    issuer: { id: 'Kementerian Pertanian RI (Kementan)', en: 'Ministry of Agriculture (Kementan)' },
+    year: '2023',
+  },
+  {
+    id: 'cert-9',
     title: {
-      id: 'Health Systems Strengthening & Implementation Research',
-      en: 'Health Systems Strengthening & Implementation Research',
+      id: 'Economic Impact of Strategic Animal Diseases',
+      en: 'Economic Impact of Strategic Animal Diseases',
     },
     issuer: {
-      id: 'Alliance for Health Policy and Systems Research',
-      en: 'Alliance for Health Policy and Systems Research',
+      id: 'Kementerian Koordinator Bidang Perekonomian',
+      en: 'Coordinating Ministry for Economic Affairs (Kemenko Ekonomi)',
     },
-    year: '2024',
+    year: '2023',
+  },
+  {
+    id: 'cert-10',
+    title: {
+      id: 'AI to Accelerate Mitigation COVID-19 Pandemic',
+      en: 'AI to Accelerate Mitigation COVID-19 Pandemic',
+    },
+    issuer: { id: 'APEC & BRIN', en: 'APEC & National Research and Innovation Agency (BRIN)' },
+    year: '2023',
+  },
+  {
+    id: 'cert-11',
+    title: {
+      id: 'Sustainable Resilience Disaster Management',
+      en: 'Sustainable Resilience Disaster Management',
+    },
+    issuer: { id: 'Badan Nasional Penanggulangan Bencana (BNPB)', en: 'BNPB' },
+    year: '2023',
   },
 ];
 
 export const AWARD_LIST: AwardItem[] = [
   {
     id: 'awd-1',
-    year: '2025',
+    year: '2026',
     title: {
-      id: 'Peneliti Terbaik Bidang Ilmu Kesehatan & Kebijakan Publik',
-      en: 'Distinguished Researcher in Health Sciences & Public Policy',
+      id: 'Rekognisi Dampak Ilmiah Tinggi — Google Scholar (2.309 Sitasi, h-index 18)',
+      en: 'High Scholarly Impact — Google Scholar (2,309 Citations, h-index 18)',
     },
     institution: {
-      id: 'Anugerah Riset dan Inovasi Perguruan Tinggi',
-      en: 'Higher Education Research & Innovation Awards',
+      id: 'Google Scholar · i10-index 44 (Update Oktober 2026)',
+      en: 'Google Scholar · i10-index 44 (Updated October 2026)',
     },
     description: {
-      id: 'Diberikan atas kontribusi riset terapan mengenai ketahanan sistem layanan primer dan publikasi bereputasi tinggi sepanjang periode 2023–2025.',
-      en: 'Awarded for applied scholarship on primary healthcare resilience and high-impact peer-reviewed publications during 2023–2025.',
+      id: 'Karya tulis di bidang metodologi penelitian kesehatan masyarakat, manajemen pelayanan kesehatan, dan kebijakan penanggulangan wabah telah disitasi lebih dari 2.300 kali secara nasional dan internasional.',
+      en: 'Published scholarship in public health research methodology, healthcare management, and outbreak policy has garnered over 2,300 citations nationwide and internationally.',
     },
   },
   {
     id: 'awd-2',
-    year: '2024',
+    year: '2026',
     title: {
-      id: 'Hibah Penelitian Terapan Unggulan Nasional (DRTPM)',
-      en: 'National Competitive Applied Research Grant (DRTPM)',
+      id: 'Penunjukan Tim Satgas Kesehatan Nasional (Kemenko PMK)',
+      en: 'Appointment to National Health Task Force (Kemenko PMK)',
     },
     institution: {
-      id: 'Kemdikbudristek Republik Indonesia',
-      en: 'Ministry of Education, Culture, Research, and Technology',
+      id: 'Kementerian Koordinator Bidang Pembangunan Manusia dan Kebudayaan RI',
+      en: 'Coordinating Ministry for Human Development and Cultural Affairs',
     },
     description: {
-      id: 'Ketua peneliti terpilih untuk pengembangan instrumen pengukuran literasi data kesehatan pada fasilitas kesehatan tingkat pertama.',
-      en: 'Principal Investigator selected to develop a validated health data literacy assessment instrument for primary healthcare facilities.',
+      id: 'Dipercaya memperkuat perumusan kebijakan kesehatan lintas sektor dan ketahanan sistem kesehatan nasional setelah rekam jejak kontribusi pada Satgas Covid-19, PMK, dan Rabies di BNPB.',
+      en: 'Appointed to strengthen cross-sectoral national health policy and system resilience following consecutive national task force roles for Covid-19, FMD, and Rabies at BNPB.',
     },
   },
   {
     id: 'awd-3',
-    year: '2022',
+    year: '2026',
     title: {
-      id: 'Buku Ajar Kesehatan Masyarakat Paling Banyak Diunduh',
-      en: 'Most Downloaded Public Health Academic Textbook',
+      id: 'ResearchGate Score 5.222 & SINTA Score Overall 1.090',
+      en: 'ResearchGate Score 5,222 & SINTA Overall Score 1,090',
     },
     institution: {
-      id: 'Repositori Ilmiah & Asosiasi Institusi Pendidikan Kesmas',
-      en: 'Academic Repository & Association of Indonesian Public Health Schools',
+      id: 'ResearchGate (h-index 12, 745 Sitasi) & SINTA Kemdikbudristek (3Yr: 308)',
+      en: 'ResearchGate (h-index 12, 745 Citations) & SINTA (3Yr Score: 308)',
     },
     description: {
-      id: 'Modul dan buku ajar "Metodologi Penelitian Kesehatan Kuantitatif & Kualitatif" menjadi rujukan utama mahasiswa dan peneliti muda lintas universitas.',
-      en: 'Textbooks and modules on Quantitative & Qualitative Health Research Methodology became a primary reference for students and early-career researchers nationwide.',
+      id: 'Konsistensi produktivitas riset dan diseminasi ilmu kesehatan masyarakat terbuka yang terindeks kuat pada platform kolaborasi ilmiah nasional maupun global.',
+      en: 'Sustained research productivity and open public health knowledge dissemination strongly indexed across national and international scholarly platforms.',
     },
   },
   {
     id: 'awd-4',
-    year: '2020',
+    year: '2025',
     title: {
-      id: 'Best Paper Award — Konferensi Nasional Kesehatan Masyarakat',
-      en: 'Best Paper Award — National Public Health Conference',
+      id: 'Amanah Ketua Program Studi Kesehatan Masyarakat',
+      en: 'Appointed Head of Public Health Department',
     },
     institution: {
-      id: 'Ikatan Ahli Kesehatan Masyarakat Indonesia (IAKMI)',
-      en: 'Indonesian Public Health Association (IAKMI)',
+      id: 'Fakultas Ilmu-Ilmu Kesehatan, Universitas Esa Unggul',
+      en: 'Faculty of Health Sciences, Universitas Esa Unggul',
     },
     description: {
-      id: 'Karya ilmiah terbaik kategori Manajemen Pelayanan Kesehatan atas kajian adaptasi layanan telemedicine di rumah sakit daerah.',
-      en: 'Recognized as Best Paper in Healthcare Management for an empirical study on telemedicine adoption in regional public hospitals.',
+      id: 'Memimpin pengembangan akademik, peningkatan akreditasi, dan sinergi riset terapan Program Studi Ilmu Kesehatan Masyarakat Universitas Esa Unggul.',
+      en: 'Leading academic excellence, accreditation advancement, and applied public health research collaboration at Universitas Esa Unggul.',
     },
   },
 ];

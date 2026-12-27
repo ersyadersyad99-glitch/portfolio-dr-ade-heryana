@@ -49,14 +49,14 @@ export const Navbar: React.FC = () => {
         {/* Brand Wordmark */}
         <Link
           to="/"
-          className="group inline-flex shrink-0 items-baseline whitespace-nowrap focus:outline-none"
+          className="group flex shrink-0 flex-col focus:outline-none"
           aria-label={PROFILE_META.name}
         >
-          <span className="font-editorial text-lg font-semibold tracking-tight text-[#0B1F2A] transition-colors group-hover:text-[#B89552] sm:text-xl lg:text-[22px]">
-            {PROFILE_META.shortName},{' '}
-            <span className="font-medium text-[#57534E] transition-colors group-hover:text-[#B89552]">
-              {PROFILE_META.credentials}
-            </span>
+          <span className="font-editorial text-base leading-tight font-semibold tracking-tight whitespace-nowrap text-[#0B1F2A] transition-colors group-hover:text-[#B89552] sm:text-xl">
+            {PROFILE_META.name}
+          </span>
+          <span className="mt-0.5 text-[10px] font-medium tracking-wide whitespace-nowrap text-[#57534E] sm:text-[11px]">
+            {t(PROFILE_META.navSubtitle)}
           </span>
         </Link>
 

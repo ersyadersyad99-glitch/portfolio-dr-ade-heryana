@@ -18,6 +18,7 @@ export interface ProfileMeta {
   name: string;
   shortName: string;
   credentials: string;
+  navSubtitle: Localized<string>;
   eyebrow: Localized<string>;
   tagline: Localized<string>;
   affiliation: Localized<string>;
