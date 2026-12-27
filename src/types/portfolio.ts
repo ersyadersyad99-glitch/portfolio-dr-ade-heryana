@@ -14,6 +14,12 @@ export interface AcademicLink {
   type: 'scholar' | 'sinta' | 'orcid' | 'linkedin' | 'email';
 }
 
+export interface PortraitSlide {
+  src: string;
+  alt: Localized<string>;
+  objectPosition?: string;
+}
+
 export interface ProfileMeta {
   name: string;
   shortName: string;
@@ -30,6 +36,7 @@ export interface ProfileMeta {
   officeHours: Localized<string>;
   portraitUrl: string;
   portraitAlt: Localized<string>;
+  portraitSlides: PortraitSlide[];
   expertise: Localized<string[]>;
   academicLinks: AcademicLink[];
 }

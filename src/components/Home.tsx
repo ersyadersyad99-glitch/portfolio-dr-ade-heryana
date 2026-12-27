@@ -46,8 +46,11 @@ export const Home: React.FC = () => {
           >
             <div className="relative mx-auto max-w-[310px] sm:max-w-[360px] md:max-w-none">
               <InteractivePortraitCard
-                src={PROFILE_META.portraitUrl}
-                alt={t(PROFILE_META.portraitAlt)}
+                slides={PROFILE_META.portraitSlides.map((slide) => ({
+                  src: slide.src,
+                  alt: t(slide.alt),
+                  objectPosition: slide.objectPosition,
+                }))}
               />
               <div className="mt-5 flex items-center justify-between px-1 text-xs text-[#57534E]">
                 <span className="inline-flex items-center gap-1.5">

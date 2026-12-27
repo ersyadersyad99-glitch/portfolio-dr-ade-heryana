@@ -53,6 +53,24 @@ export const PROFILE_META: ProfileMeta = {
     id: 'Potret studio resmi Dr. Ade Heryana, S.St, M.KM mengenakan jas gelap dan dasi merah marun',
     en: 'Official editorial studio portrait of Dr. Ade Heryana, S.St, M.KM in a dark suit and burgundy tie',
   },
+  portraitSlides: [
+    {
+      src: '/portrait-ade-heryana.jpg',
+      alt: {
+        id: 'Potret studio resmi Dr. Ade Heryana, S.St, M.KM mengenakan jas gelap dan dasi merah marun',
+        en: 'Official editorial studio portrait of Dr. Ade Heryana, S.St, M.KM in a dark suit and burgundy tie',
+      },
+      objectPosition: '50% 15%',
+    },
+    {
+      src: '/portrait-ade-heryana-2.jpg',
+      alt: {
+        id: 'Potret akademik Dr. Ade Heryana, S.St, M.KM mengenakan blazer hitam sambil membawa laptop',
+        en: 'Academic portrait of Dr. Ade Heryana, S.St, M.KM wearing a black blazer holding a laptop',
+      },
+      objectPosition: '50% 20%',
+    },
+  ],
   expertise: {
     id: [
       'Healthcare Management',
