@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { ONGOING_ACTIVITIES } from '../data/activities';
+import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
@@ -37,6 +37,7 @@ interface FormErrors {
 
 export const ActivitiesContact: React.FC = () => {
   const { t } = useLanguage();
+  const { activities } = useContent();
   const [form, setForm] = useState<FormState>({
     name: '',
     email: '',
@@ -155,7 +156,7 @@ export const ActivitiesContact: React.FC = () => {
         </header>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {ONGOING_ACTIVITIES.map((activity, idx) => (
+          {activities.map((activity, idx) => (
             <motion.article
               key={activity.id}
               initial={{ opacity: 0, y: 18 }}
@@ -166,6 +167,15 @@ export const ActivitiesContact: React.FC = () => {
               className="luxury-card-hover flex flex-col justify-between rounded-xl border border-[#E7E2D8] bg-white p-6 sm:p-7"
             >
               <div>
+                {activity.photoUrl && (
+                  <div className="mb-5 overflow-hidden rounded-lg border border-[#E7E2D8]">
+                    <img
+                      src={activity.photoUrl}
+                      alt={t(activity.title)}
+                      className="h-48 w-full object-cover"
+                    />
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
                     {t(activity.category)}

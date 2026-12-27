@@ -9,9 +9,8 @@ import {
   MapPin,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useContent } from '../context/ContentContext';
 import { PROFILE_META, QUICK_STATS } from '../data/profile';
-import { ONGOING_ACTIVITIES } from '../data/activities';
-import { PUBLICATIONS_LIST } from '../data/publications';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
 import {
@@ -23,8 +22,9 @@ import {
 
 export const Home: React.FC = () => {
   const { t } = useLanguage();
-  const featuredActivities = ONGOING_ACTIVITIES.filter((a) => a.featured).slice(0, 2);
-  const featuredPublications = PUBLICATIONS_LIST.filter((p) => p.featured).slice(0, 3);
+  const { activities, publications } = useContent();
+  const featuredActivities = activities.filter((a) => a.featured).slice(0, 2);
+  const featuredPublications = publications.filter((p) => p.featured).slice(0, 3);
 
   return (
     <div className="space-y-20 sm:space-y-24">
@@ -214,6 +214,15 @@ export const Home: React.FC = () => {
               className="luxury-card-hover flex flex-col justify-between rounded-xl border border-[#E7E2D8] bg-white p-7"
             >
               <div>
+                {activity.photoUrl && (
+                  <div className="mb-5 overflow-hidden rounded-lg border border-[#E7E2D8]">
+                    <img
+                      src={activity.photoUrl}
+                      alt={t(activity.title)}
+                      className="h-44 w-full object-cover"
+                    />
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
                     {t(activity.category)}

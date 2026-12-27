@@ -122,5 +122,21 @@ export interface OngoingActivity {
   partner: Localized<string>;
   description: Localized<string>;
   statusNote: Localized<string>;
+  photoUrl?: string;
   featured?: boolean;
+}
+
+export interface AnalyticsOverview {
+  source: 'd1' | 'demo';
+  days: number;
+  summary: {
+    totalViews: number;
+    viewsLast7Days: number;
+    totalDownloads: number;
+    avgDailyViews: number;
+  };
+  dailyTrend: { day: string; views: number; downloads: number }[];
+  topPages: { path: string; views: number }[];
+  devices: { device: string; count: number }[];
+  topDownloads: { title: string; downloads: number }[];
 }

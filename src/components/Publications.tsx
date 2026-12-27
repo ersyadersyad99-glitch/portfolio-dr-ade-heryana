@@ -13,10 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
-import { PUBLICATIONS_LIST } from '../data/publications';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { fetchCrossrefPublications } from '../services/crossref';
+import { trackVisitorEvent } from '../services/cmsApi';
 import { PublicationCategoryKey, PublicationItem } from '../types/portfolio';
 import { triggerPublicationDownload } from '../utils/pdfDownload';
 import { LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
@@ -25,6 +26,7 @@ const CATEGORY_KEYS: PublicationCategoryKey[] = ['all', 'journal', 'book', 'modu
 
 export const Publications: React.FC = () => {
   const { lang, t } = useLanguage();
+  const { publications: curatedPublications } = useContent();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<PublicationCategoryKey>('all');
   const [previewPub, setPreviewPub] = useState<PublicationItem | null>(null);
@@ -73,13 +75,13 @@ export const Publications: React.FC = () => {
 
   const allPublications = useMemo(() => {
     const curatedTitles = new Set(
-      PUBLICATIONS_LIST.map((p) => p.title.id.toLowerCase().trim())
+      curatedPublications.map((p) => p.title.id.toLowerCase().trim())
     );
     const uniqueCrossref = crossrefWorks.filter(
       (item) => !curatedTitles.has(item.title.id.toLowerCase().trim())
     );
-    return [...PUBLICATIONS_LIST, ...uniqueCrossref];
-  }, [crossrefWorks]);
+    return [...curatedPublications, ...uniqueCrossref];
+  }, [curatedPublications, crossrefWorks]);
 
   const filteredPublications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -103,6 +105,7 @@ export const Publications: React.FC = () => {
 
   const handleDownload = async (pub: PublicationItem) => {
     await triggerPublicationDownload(pub, lang);
+    trackVisitorEvent('pdf_download', '/karya', pub.title.id);
     setDownloadedId(pub.id);
     setTimeout(() => {
       setDownloadedId((current) => (current === pub.id ? null : current));
@@ -134,7 +137,7 @@ export const Publications: React.FC = () => {
             </>
           ) : (
             <span>
-              {t(UI_TRANSLATIONS.works.showingPrefix)} {PUBLICATIONS_LIST.length}{' '}
+              {t(UI_TRANSLATIONS.works.showingPrefix)} {curatedPublications.length}{' '}
               {t(UI_TRANSLATIONS.works.showingSuffix)}
             </span>
           )}

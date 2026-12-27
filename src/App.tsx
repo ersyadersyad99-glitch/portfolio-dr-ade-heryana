@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -8,62 +8,88 @@ import {
 } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { LanguageProvider } from './context/LanguageContext';
+import { ContentProvider } from './context/ContentContext';
+import { trackVisitorEvent } from './services/cmsApi';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Home } from './components/Home';
 import { Profile } from './components/Profile';
 import { PublicationsAndOpinions } from './components/PublicationsAndOpinions';
 import { ActivitiesContact } from './components/ActivitiesContact';
+const AdminPortal = lazy(() =>
+  import('./components/admin/AdminPortal').then((m) => ({ default: m.AdminPortal }))
+);
 import { LUXURY_EASE, ScrollProgressBar } from './components/MotionPrimitives';
 
-const ScrollToTop: React.FC = () => {
+const RouteEffects: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    trackVisitorEvent('page_view', pathname);
   }, [pathname]);
   return null;
 };
 
-const AnimatedRoutes: React.FC = () => {
+const AppShell: React.FC = () => {
   const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith('/admin');
 
-  return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.3, ease: LUXURY_EASE }}
+  if (isAdminRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#FBF9F5] text-sm text-[#57534E]">
+            Memuat Portal Admin...
+          </div>
+        }
       >
         <Routes location={location}>
-          <Route path="/" element={<Home />} />
-          <Route path="/profil" element={<Profile />} />
-          <Route path="/karya" element={<PublicationsAndOpinions />} />
-          <Route path="/kontak" element={<ActivitiesContact />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/admin" element={<AdminPortal />} />
+          <Route path="/admin/*" element={<AdminPortal />} />
         </Routes>
-      </motion.div>
-    </AnimatePresence>
+      </Suspense>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FBF9F5] text-[#141413]">
+      <ScrollProgressBar />
+      <Navbar />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3, ease: LUXURY_EASE }}
+          >
+            <Routes location={location}>
+              <Route path="/" element={<Home />} />
+              <Route path="/profil" element={<Profile />} />
+              <Route path="/karya" element={<PublicationsAndOpinions />} />
+              <Route path="/kontak" element={<ActivitiesContact />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+      <Footer />
+    </div>
   );
 };
 
 export const App: React.FC = () => {
   return (
     <LanguageProvider>
-      <MotionConfig reducedMotion="user">
-        <BrowserRouter>
-          <ScrollToTop />
-          <div className="flex min-h-screen flex-col overflow-x-clip bg-[#FBF9F5] text-[#141413]">
-            <ScrollProgressBar />
-            <Navbar />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
-              <AnimatedRoutes />
-            </main>
-            <Footer />
-          </div>
-        </BrowserRouter>
-      </MotionConfig>
+      <ContentProvider>
+        <MotionConfig reducedMotion="user">
+          <BrowserRouter>
+            <RouteEffects />
+            <AppShell />
+          </BrowserRouter>
+        </MotionConfig>
+      </ContentProvider>
     </LanguageProvider>
   );
 };

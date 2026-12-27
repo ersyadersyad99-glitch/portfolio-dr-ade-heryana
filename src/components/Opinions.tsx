@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, BookOpen, Calendar, Clock, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { OPINIONS_LIST } from '../data/opinions';
+import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { OpinionArticle } from '../types/portfolio';
@@ -11,6 +11,7 @@ import { LUXURY_EASE } from './MotionPrimitives';
 
 export const Opinions: React.FC = () => {
   const { t } = useLanguage();
+  const { opinions } = useContent();
   const [selectedArticle, setSelectedArticle] = useState<OpinionArticle | null>(null);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export const Opinions: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {OPINIONS_LIST.map((article, idx) => (
+      {opinions.map((article, idx) => (
         <motion.article
           key={article.id}
           initial={{ opacity: 0, y: 16 }}

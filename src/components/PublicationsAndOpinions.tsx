@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Feather } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { PUBLICATIONS_LIST } from '../data/publications';
-import { OPINIONS_LIST } from '../data/opinions';
+import { useContent } from '../context/ContentContext';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { Publications } from './Publications';
 import { Opinions } from './Opinions';
@@ -12,6 +11,7 @@ import { InteractiveHeading, LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitiv
 
 export const PublicationsAndOpinions: React.FC = () => {
   const { t } = useLanguage();
+  const { publications, opinions } = useContent();
   const [activeTab, setActiveTab] = useState<'publications' | 'opinions'>('publications');
 
   return (
@@ -73,7 +73,7 @@ export const PublicationsAndOpinions: React.FC = () => {
                     : 'bg-[#FBF9F5] text-[#57534E]'
                 }`}
               >
-                {PUBLICATIONS_LIST.length}
+                {publications.length}
               </span>
             </span>
           </motion.button>
@@ -107,7 +107,7 @@ export const PublicationsAndOpinions: React.FC = () => {
                     : 'bg-[#FBF9F5] text-[#57534E]'
                 }`}
               >
-                {OPINIONS_LIST.length}
+                {opinions.length}
               </span>
             </span>
           </motion.button>

@@ -104,7 +104,16 @@ export const Footer: React.FC = () => {
             </a>
             . {t(UI_TRANSLATIONS.footer.rights)}
           </p>
-          <p>{t(PROFILE_META.location)}</p>
+          <div className="flex items-center gap-4">
+            <p>{t(PROFILE_META.location)}</p>
+            <span aria-hidden="true" className="text-[#E7E2D8]">·</span>
+            <Link
+              to="/admin"
+              className="font-medium text-[#57534E] transition-colors hover:text-[#B89552]"
+            >
+              Portal Admin
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
