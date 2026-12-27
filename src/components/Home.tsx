@@ -76,7 +76,7 @@ export const Home: React.FC = () => {
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.08, ease: LUXURY_EASE }}
-              className="font-editorial mt-5 text-4xl leading-[1.08] font-semibold text-[#0B1F2A] sm:text-6xl"
+              className="font-editorial mt-5 text-[26px] leading-[1.15] font-semibold whitespace-nowrap text-[#0B1F2A] sm:text-4xl lg:text-[42px] xl:text-[46px]"
             >
               {PROFILE_META.name}
             </motion.h1>

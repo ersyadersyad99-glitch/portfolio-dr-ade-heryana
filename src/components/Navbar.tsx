@@ -49,21 +49,21 @@ export const Navbar: React.FC = () => {
         {/* Brand Wordmark */}
         <Link
           to="/"
-          className="group flex flex-col focus:outline-none"
+          className="group inline-flex shrink-0 items-baseline whitespace-nowrap focus:outline-none"
           aria-label={PROFILE_META.name}
         >
-          <span className="font-editorial text-xl font-semibold tracking-tight text-[#0B1F2A] transition-colors group-hover:text-[#B89552] sm:text-2xl">
-            {PROFILE_META.shortName}
-          </span>
-          <span className="text-[11px] font-medium tracking-[0.06em] text-[#57534E] uppercase">
-            {PROFILE_META.credentials}
+          <span className="font-editorial text-lg font-semibold tracking-tight text-[#0B1F2A] transition-colors group-hover:text-[#B89552] sm:text-xl lg:text-[22px]">
+            {PROFILE_META.shortName},{' '}
+            <span className="font-medium text-[#57534E] transition-colors group-hover:text-[#B89552]">
+              {PROFILE_META.credentials}
+            </span>
           </span>
         </Link>
 
         {/* Desktop Nav + Language Toggle */}
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-4 lg:gap-6 md:flex">
           <nav
-            className="flex items-center gap-1"
+            className="flex items-center gap-0.5 lg:gap-1"
             aria-label={t(UI_TRANSLATIONS.nav.mainNavLabel)}
           >
             {NAV_ROUTES.map((item) => {
@@ -73,7 +73,7 @@ export const Navbar: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative px-3.5 py-2 text-sm font-medium transition-colors duration-200 ${
+                  className={`relative whitespace-nowrap px-2.5 py-2 text-xs font-medium transition-colors duration-200 lg:px-3.5 lg:text-sm ${
                     active
                       ? 'text-[#0B1F2A]'
                       : 'text-[#57534E] hover:text-[#141413]'
@@ -84,7 +84,7 @@ export const Navbar: React.FC = () => {
                     <motion.span
                       layoutId="activeLuxuryNav"
                       transition={SPRING_SNAPPY}
-                      className="absolute right-3.5 bottom-0 left-3.5 h-[2px] rounded-full bg-[#B89552]"
+                      className="absolute right-2.5 bottom-0 left-2.5 h-[2px] rounded-full bg-[#B89552] lg:right-3.5 lg:left-3.5"
                     />
                   )}
                 </Link>
