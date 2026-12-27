@@ -89,6 +89,9 @@ export interface PublicationItem {
   fileSize: string;
   pdfPath: string;
   pdfFilename: string;
+  externalUrl?: string;
+  source?: 'curated' | 'crossref';
+  citationCount?: number;
   featured?: boolean;
 }
 

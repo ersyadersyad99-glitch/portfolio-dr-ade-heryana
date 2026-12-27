@@ -1,10 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Download, Eye, FileText, Search, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { PROFILE_META } from '../data/profile';
 import { PUBLICATIONS_LIST } from '../data/publications';
 import { UI_TRANSLATIONS } from '../data/translations';
+import { fetchCrossrefPublications } from '../services/crossref';
 import { PublicationCategoryKey, PublicationItem } from '../types/portfolio';
 import { triggerPublicationDownload } from '../utils/pdfDownload';
 import { LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
@@ -17,6 +29,33 @@ export const Publications: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<PublicationCategoryKey>('all');
   const [previewPub, setPreviewPub] = useState<PublicationItem | null>(null);
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
+
+  const [crossrefWorks, setCrossrefWorks] = useState<PublicationItem[]>([]);
+  const [isSyncing, setIsSyncing] = useState(true);
+  const [syncError, setSyncError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setIsSyncing(true);
+    setSyncError(false);
+
+    fetchCrossrefPublications()
+      .then((items) => {
+        if (!active) return;
+        setCrossrefWorks(items);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSyncError(true);
+      })
+      .finally(() => {
+        if (active) setIsSyncing(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -32,9 +71,19 @@ export const Publications: React.FC = () => {
     };
   }, [previewPub]);
 
+  const allPublications = useMemo(() => {
+    const curatedTitles = new Set(
+      PUBLICATIONS_LIST.map((p) => p.title.id.toLowerCase().trim())
+    );
+    const uniqueCrossref = crossrefWorks.filter(
+      (item) => !curatedTitles.has(item.title.id.toLowerCase().trim())
+    );
+    return [...PUBLICATIONS_LIST, ...uniqueCrossref];
+  }, [crossrefWorks]);
+
   const filteredPublications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return PUBLICATIONS_LIST.filter((pub) => {
+    return allPublications.filter((pub) => {
       const matchesCategory =
         selectedCategory === 'all' || pub.categoryKey === selectedCategory;
       if (!matchesCategory) return false;
@@ -45,11 +94,12 @@ export const Publications: React.FC = () => {
         pub.publisher.id.toLowerCase().includes(query) ||
         pub.publisher.en.toLowerCase().includes(query) ||
         pub.abstract[lang].toLowerCase().includes(query) ||
+        pub.doiOrIsbn.toLowerCase().includes(query) ||
         pub.keywords[lang].some((kw) => kw.toLowerCase().includes(query)) ||
         String(pub.year).includes(query)
       );
     });
-  }, [searchQuery, selectedCategory, lang]);
+  }, [allPublications, searchQuery, selectedCategory, lang]);
 
   const handleDownload = async (pub: PublicationItem) => {
     await triggerPublicationDownload(pub, lang);
@@ -61,6 +111,53 @@ export const Publications: React.FC = () => {
 
   return (
     <div className="space-y-8">
+      {/* Live Crossref Sync Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E2D8] bg-[#FBF9F5] px-4 py-3 text-xs">
+        <div className="flex items-center gap-2.5 text-[#57534E]">
+          {isSyncing ? (
+            <>
+              <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#B89552]" />
+              <span>{t(UI_TRANSLATIONS.works.syncLoading)}</span>
+            </>
+          ) : !syncError && crossrefWorks.length > 0 ? (
+            <>
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B89552] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-700" />
+              </span>
+              <span className="font-medium text-[#0B1F2A]">
+                {t(UI_TRANSLATIONS.works.syncSuccessPrefix)}
+              </span>
+              <span className="text-[#57534E]">
+                (+{crossrefWorks.length} {t(UI_TRANSLATIONS.works.showingSuffix)})
+              </span>
+            </>
+          ) : (
+            <span>
+              {t(UI_TRANSLATIONS.works.showingPrefix)} {PUBLICATIONS_LIST.length}{' '}
+              {t(UI_TRANSLATIONS.works.showingSuffix)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          {PROFILE_META.academicLinks
+            .filter((l) => l.type !== 'email')
+            .map((link) => (
+              <a
+                key={link.label}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-[#0B1F2A] transition-colors hover:text-[#B89552]"
+              >
+                {link.label.replace(' Kemdikbudristek', '')}
+                <ArrowUpRight className="h-3 w-3 text-[#B89552]" />
+              </a>
+            ))}
+        </div>
+      </div>
+
       {/* Search + Category Filter Bar */}
       <div className="flex flex-col gap-4 rounded-xl border border-[#E7E2D8] bg-white p-4 sm:p-5">
         <div className="relative">
@@ -111,7 +208,7 @@ export const Publications: React.FC = () => {
           <p className="text-xs text-[#57534E]">
             {t(UI_TRANSLATIONS.works.showingPrefix)}{' '}
             <span className="font-semibold text-[#141413]">{filteredPublications.length}</span>{' '}
-            {t(UI_TRANSLATIONS.works.showingOf)} {PUBLICATIONS_LIST.length}{' '}
+            {t(UI_TRANSLATIONS.works.showingOf)} {allPublications.length}{' '}
             {t(UI_TRANSLATIONS.works.showingSuffix)}
           </p>
         </div>
@@ -147,6 +244,7 @@ export const Publications: React.FC = () => {
           <AnimatePresence mode="popLayout">
             {filteredPublications.map((pub) => {
               const isDownloaded = downloadedId === pub.id;
+              const isCrossref = pub.source === 'crossref' && Boolean(pub.externalUrl);
               return (
                 <motion.article
                   key={pub.id}
@@ -164,6 +262,11 @@ export const Publications: React.FC = () => {
                         <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 font-semibold text-[#0B1F2A]">
                           {t(UI_TRANSLATIONS.works.categories[pub.categoryKey])}
                         </span>
+                        {pub.source === 'crossref' && (
+                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                            {t(UI_TRANSLATIONS.works.syncBadge)}
+                          </span>
+                        )}
                         <span className="font-semibold text-[#B89552]">{pub.year}</span>
                         <span className="text-[#E7E2D8]">•</span>
                         <span className="font-medium text-[#57534E]">{t(pub.publisher)}</span>
@@ -178,7 +281,9 @@ export const Publications: React.FC = () => {
                         {t(pub.pages)} · <span className="font-mono text-[11px]">{pub.doiOrIsbn}</span>
                       </p>
 
-                      <p className="text-sm leading-relaxed text-[#57534E]">{t(pub.abstract)}</p>
+                      <p className="line-clamp-3 text-sm leading-relaxed text-[#57534E]">
+                        {t(pub.abstract)}
+                      </p>
 
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         {t(pub.keywords).map((kw) => (
@@ -192,31 +297,45 @@ export const Publications: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Download & Preview Actions */}
+                    {/* Action Column */}
                     <div className="flex shrink-0 flex-row items-center gap-2.5 lg:w-44 lg:flex-col lg:items-stretch">
-                      <motion.button
-                        type="button"
-                        whileHover={{ y: -1 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => handleDownload(pub)}
-                        className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors lg:flex-none ${
-                          isDownloaded
-                            ? 'bg-emerald-800 text-white'
-                            : 'bg-[#0B1F2A] text-[#FBF9F5] hover:bg-[#133142]'
-                        }`}
-                      >
-                        {isDownloaded ? (
-                          <>
-                            <CheckCircle2 className="h-4 w-4" />
-                            {t(UI_TRANSLATIONS.works.downloaded)}
-                          </>
-                        ) : (
-                          <>
-                            <Download className="h-4 w-4 text-[#B89552]" />
-                            {t(UI_TRANSLATIONS.works.downloadPdf)}
-                          </>
-                        )}
-                      </motion.button>
+                      {isCrossref && pub.externalUrl ? (
+                        <motion.a
+                          href={pub.externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] px-4 py-2.5 text-xs font-semibold text-[#FBF9F5] transition-colors hover:bg-[#133142] lg:flex-none"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-[#B89552]" />
+                          {t(UI_TRANSLATIONS.works.openDoi)}
+                        </motion.a>
+                      ) : (
+                        <motion.button
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => handleDownload(pub)}
+                          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-colors lg:flex-none ${
+                            isDownloaded
+                              ? 'bg-emerald-800 text-white'
+                              : 'bg-[#0B1F2A] text-[#FBF9F5] hover:bg-[#133142]'
+                          }`}
+                        >
+                          {isDownloaded ? (
+                            <>
+                              <CheckCircle2 className="h-4 w-4" />
+                              {t(UI_TRANSLATIONS.works.downloaded)}
+                            </>
+                          ) : (
+                            <>
+                              <Download className="h-4 w-4 text-[#B89552]" />
+                              {t(UI_TRANSLATIONS.works.downloadPdf)}
+                            </>
+                          )}
+                        </motion.button>
+                      )}
 
                       <motion.button
                         type="button"
@@ -230,7 +349,7 @@ export const Publications: React.FC = () => {
                       </motion.button>
 
                       <span className="hidden text-center text-[11px] text-[#57534E]/75 lg:block">
-                        PDF · {pub.fileSize}
+                        {isCrossref ? 'DOI Verified' : `PDF · ${pub.fileSize}`}
                       </span>
                     </div>
                   </div>
@@ -241,7 +360,37 @@ export const Publications: React.FC = () => {
         </motion.div>
       )}
 
-      {/* PDF Preview Modal */}
+      {/* Full External Archive Banner */}
+      <div className="rounded-xl border border-[#E7E2D8] bg-white p-6 sm:p-7">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h3 className="font-editorial text-xl font-semibold text-[#0B1F2A]">
+              {t(UI_TRANSLATIONS.works.archiveMoreTitle)}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+              {t(UI_TRANSLATIONS.works.archiveMoreSubtitle)}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PROFILE_META.academicLinks
+              .filter((l) => l.type !== 'email')
+              .map((link) => (
+                <a
+                  key={link.label}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-2 text-xs font-semibold text-[#0B1F2A] transition-colors hover:border-[#B89552] hover:bg-white"
+                >
+                  {link.label.replace(' Kemdikbudristek', '')}
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#B89552]" />
+                </a>
+              ))}
+          </div>
+        </div>
+      </div>
+
+      {/* PDF / Citation Preview Modal */}
       {createPortal(
         <AnimatePresence>
           {previewPub && (
@@ -324,8 +473,8 @@ export const Publications: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E7E2D8] bg-white px-6 py-4">
-                  <p className="font-mono text-xs text-[#57534E]">{previewPub.pdfFilename}</p>
-                  <div className="flex items-center gap-2.5">
+                  <p className="font-mono text-xs text-[#57534E]">{previewPub.doiOrIsbn}</p>
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setPreviewPub(null)}
@@ -333,6 +482,17 @@ export const Publications: React.FC = () => {
                     >
                       {t(UI_TRANSLATIONS.works.close)}
                     </button>
+                    {previewPub.externalUrl && (
+                      <a
+                        href={previewPub.externalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#B89552] bg-[#F6EFE2] px-4 py-2 text-xs font-semibold text-[#0B1F2A] hover:bg-[#efe4ce]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-[#B89552]" />
+                        {t(UI_TRANSLATIONS.works.openDoi)}
+                      </a>
+                    )}
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.96 }}
@@ -340,7 +500,7 @@ export const Publications: React.FC = () => {
                       className="inline-flex items-center gap-2 rounded-lg bg-[#0B1F2A] px-4 py-2 text-xs font-semibold text-[#FBF9F5] hover:bg-[#133142]"
                     >
                       <Download className="h-4 w-4 text-[#B89552]" />
-                      {t(UI_TRANSLATIONS.works.downloadPdf)} ({previewPub.fileSize})
+                      {t(UI_TRANSLATIONS.works.downloadPdf)}
                     </motion.button>
                   </div>
                 </div>

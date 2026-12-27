@@ -127,6 +127,24 @@ export const UI_TRANSLATIONS = {
     resetFilter: { id: 'Reset Pencarian', en: 'Reset Filters' },
     downloadPdf: { id: 'Download PDF', en: 'Download PDF' },
     downloaded: { id: 'PDF Diunduh', en: 'PDF Downloaded' },
+    openDoi: { id: 'Buka DOI / Jurnal', en: 'Open DOI / Journal' },
+    syncLoading: {
+      id: 'Menyelaraskan artikel jurnal dari Crossref API...',
+      en: 'Syncing indexed journal articles from Crossref API...',
+    },
+    syncSuccessPrefix: {
+      id: 'Tersinkronisasi otomatis dengan Crossref DOI',
+      en: 'Live-synced with Crossref DOI Registry',
+    },
+    syncBadge: { id: 'Crossref DOI', en: 'Crossref DOI' },
+    archiveMoreTitle: {
+      id: 'Ingin menelusuri seluruh arsip publikasi?',
+      en: 'Explore the complete scholarly archive',
+    },
+    archiveMoreSubtitle: {
+      id: 'Akses daftar lengkap 100+ publikasi, sitasi, dan naskah penuh melalui profil ilmiah resmi berikut:',
+      en: 'Browse 100+ publications, citation metrics, and full-text manuscripts across official academic profiles:',
+    },
     preview: { id: 'Pratinjau', en: 'Preview' },
     previewHeader: { id: 'Pratinjau Dokumen PDF', en: 'PDF Document Preview' },
     abstractLabel: { id: 'Abstrak', en: 'Abstract' },
