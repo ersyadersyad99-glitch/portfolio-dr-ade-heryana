@@ -93,7 +93,16 @@ export const Footer: React.FC = () => {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#E7E2D8] pt-6 text-xs text-[#57534E] sm:flex-row sm:items-center">
           <p>
-            &copy; {year} {PROFILE_META.name}. {t(UI_TRANSLATIONS.footer.rights)}
+            &copy; {year} by{' '}
+            <a
+              href="https://vardh.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#0B1F2A] transition-colors hover:text-[#B89552]"
+            >
+              vardh.id
+            </a>
+            . {t(UI_TRANSLATIONS.footer.rights)}
           </p>
           <p>{t(PROFILE_META.location)}</p>
         </div>
