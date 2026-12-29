@@ -133,11 +133,11 @@ export const AdminPortal: React.FC = () => {
       setActPhotoUrl(uploaded.url);
       notify(
         uploaded.isLocalPreview
-          ? 'Foto dimuat (mode preview lokal — hubungkan Cloudflare R2 untuk penyimpanan permanen).'
-          : 'Foto kegiatan berhasil di-upload ke Cloudflare R2!'
+          ? 'Foto dimuat (mode preview lokal — bind Cloudflare D1 untuk simpan permanen).'
+          : 'Foto kegiatan berhasil dikompresi & disimpan permanen ke Cloudflare D1!'
       );
-    } catch {
-      notify('Gagal mengunggah foto kegiatan.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal mengunggah foto kegiatan.');
     } finally {
       setUploadingPhoto(false);
     }
@@ -155,10 +155,10 @@ export const AdminPortal: React.FC = () => {
       notify(
         uploaded.isLocalPreview
           ? `PDF "${uploaded.filename}" siap (mode preview lokal).`
-          : `PDF "${uploaded.filename}" berhasil di-upload ke Cloudflare R2!`
+          : `PDF "${uploaded.filename}" berhasil disimpan permanen ke Cloudflare D1!`
       );
-    } catch {
-      notify('Gagal mengunggah file PDF.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Gagal mengunggah file PDF.');
     } finally {
       setUploadingPdf(false);
     }
@@ -398,15 +398,17 @@ export const AdminPortal: React.FC = () => {
             </span>
             <span
               className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex ${
-                session.d1Connected && session.r2Connected
+                session.d1Connected
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                   : 'border-[#B89552]/40 bg-[#F6EFE2] text-[#0B1F2A]'
               }`}
             >
               <Cloud className="h-3 w-3" />
-              {session.d1Connected && session.r2Connected
-                ? 'Cloudflare D1 + R2 Aktif'
-                : 'Mode Preview (Siap Sambung D1 & R2)'}
+              {session.d1Connected
+                ? session.r2Connected
+                  ? 'Cloudflare D1 + R2 Aktif'
+                  : 'Cloudflare D1 Aktif (Gratis)'
+                : 'Mode Preview (Bind D1 untuk Live)'}
             </span>
           </div>
 
@@ -739,7 +741,9 @@ export const AdminPortal: React.FC = () => {
 
               {/* PDF Upload */}
               <div>
-                <label className="block text-xs font-semibold">Upload File PDF (Maks. 25 MB)</label>
+                <label className="block text-xs font-semibold">
+                  Upload File PDF (Maks. 1,4 MB di D1 Gratis — atau tempel link di atas)
+                </label>
                 <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-4 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <FileUp className="h-4 w-4 text-[#B89552]" />
                   <span>

@@ -106,6 +106,40 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function ensureMediaTable(db: D1Database): Promise<void> {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS media_files (
+        id TEXT PRIMARY KEY,
+        folder TEXT NOT NULL DEFAULT 'uploads',
+        filename TEXT NOT NULL,
+        content_type TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL DEFAULT 0,
+        data_base64 TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    )
+    .run();
+}
+
 function mapPublicationRow(row: Record<string, unknown>) {
   return {
     id: String(row.id),
@@ -186,8 +220,34 @@ export default {
       });
     }
 
-    // 2. Serve uploaded media (PDFs & activity photos) from R2
+    // 2. Serve uploaded media (PDFs & activity photos) from D1 or R2
     if (pathname.startsWith('/api/media/') && request.method === 'GET') {
+      if (pathname.startsWith('/api/media/d1/')) {
+        if (!env.DB) return jsonResponse({ error: 'D1 database is not configured' }, 503);
+        const id = decodeURIComponent(pathname.replace('/api/media/d1/', ''));
+        try {
+          await ensureMediaTable(env.DB);
+          const row = await env.DB.prepare(
+            'SELECT filename, content_type, data_base64 FROM media_files WHERE id = ?'
+          )
+            .bind(id)
+            .first();
+          if (!row || typeof row.data_base64 !== 'string') {
+            return jsonResponse({ error: 'File not found' }, 404);
+          }
+          const bytes = base64ToBytes(row.data_base64);
+          return new Response(bytes, {
+            headers: {
+              'Content-Type': String(row.content_type || 'application/octet-stream'),
+              'Content-Disposition': `inline; filename="${String(row.filename || 'file')}"`,
+              'Cache-Control': 'public, max-age=31536000, immutable',
+            },
+          });
+        } catch {
+          return jsonResponse({ error: 'Failed to load media from D1' }, 500);
+        }
+      }
+
       if (!env.MEDIA_BUCKET) {
         return jsonResponse({ error: 'R2 storage is not configured yet' }, 503);
       }
@@ -391,14 +451,11 @@ export default {
         }
       }
 
-      // Upload PDF or Activity Photo to Cloudflare R2
+      // Upload PDF or Activity Photo (uses R2 if bound, otherwise stores directly in D1!)
       if (pathname === '/api/admin/upload' && request.method === 'POST') {
-        if (!env.MEDIA_BUCKET) {
+        if (!env.MEDIA_BUCKET && !env.DB) {
           return jsonResponse(
-            {
-              error:
-                'Cloudflare R2 (MEDIA_BUCKET) belum di-bind. Hubungkan R2 di Cloudflare Dashboard untuk upload file asli.',
-            },
+            { error: 'Cloudflare D1 (DB) belum di-bind di Worker Settings.' },
             503
           );
         }
@@ -414,29 +471,66 @@ export default {
         const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
         const isImage = file.type.startsWith('image/');
         if (!isPdf && !isImage) {
-          return jsonResponse({ error: 'Hanya file PDF atau gambar (JPG/PNG/WebP) yang diizinkan.' }, 400);
-        }
-
-        const maxBytes = isPdf ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
-        if (file.size > maxBytes) {
-          return jsonResponse({ error: 'Ukuran file melebihi batas maksimum.' }, 400);
+          return jsonResponse(
+            { error: 'Hanya file PDF atau gambar (JPG/PNG/WebP) yang diizinkan.' },
+            400
+          );
         }
 
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const key = `${folder}/${Date.now()}_${safeName}`;
+        const contentType = file.type || (isPdf ? 'application/pdf' : 'image/jpeg');
 
-        await env.MEDIA_BUCKET.put(key, await file.arrayBuffer(), {
-          httpMetadata: {
-            contentType: file.type || (isPdf ? 'application/pdf' : 'image/jpeg'),
-          },
-        });
+        if (env.MEDIA_BUCKET) {
+          const maxBytes = isPdf ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
+          if (file.size > maxBytes) {
+            return jsonResponse({ error: 'Ukuran file melebihi batas maksimum.' }, 400);
+          }
+          const key = `${folder}/${Date.now()}_${safeName}`;
+          await env.MEDIA_BUCKET.put(key, await file.arrayBuffer(), {
+            httpMetadata: { contentType },
+          });
+          return jsonResponse({
+            ok: true,
+            key,
+            url: `/api/media/${key}`,
+            filename: safeName,
+            fileSize: formatFileSize(file.size),
+            storage: 'r2',
+          });
+        }
+
+        // D1-only storage path (100% free, no credit card / R2 needed)
+        const maxD1Bytes = 1400 * 1024; // ~1.4 MB raw -> safely under D1 2MB row limit
+        if (file.size > maxD1Bytes) {
+          return jsonResponse(
+            {
+              error:
+                'Untuk mode D1 gratis, ukuran file maksimal 1,4 MB. Kompres PDF atau tempel link Google Drive / ResearchGate.',
+            },
+            400
+          );
+        }
+
+        const db = env.DB!;
+        await ensureMediaTable(db);
+        const id = `${folder}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const base64 = bytesToBase64(bytes);
+
+        await db
+          .prepare(
+            'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
+          )
+          .bind(id, folder, safeName, contentType, file.size, base64)
+          .run();
 
         return jsonResponse({
           ok: true,
-          key,
-          url: `/api/media/${key}`,
+          key: id,
+          url: `/api/media/d1/${id}`,
           filename: safeName,
           fileSize: formatFileSize(file.size),
+          storage: 'd1',
         });
       }
 

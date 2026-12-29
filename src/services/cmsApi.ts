@@ -273,11 +273,54 @@ export async function fetchAdminAnalytics(days = 14): Promise<AnalyticsOverview>
   }
 }
 
+async function compressImageForD1(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.size <= 350 * 1024) return file;
+  try {
+    const imgUrl = URL.createObjectURL(file);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image load error'));
+      el.src = imgUrl;
+    });
+    URL.revokeObjectURL(imgUrl);
+
+    const maxDim = 1400;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)
+    );
+    if (!blob) return file;
+    const newName = file.name.replace(/\.[^.]+$/, '.jpg');
+    return new File([blob], newName, { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadMediaFile(
-  file: File,
+  rawFile: File,
   folder: 'pdfs' | 'activities'
-): Promise<{ url: string; filename: string; fileSize: string; isLocalPreview?: boolean }> {
+): Promise<{
+  url: string;
+  filename: string;
+  fileSize: string;
+  storage?: 'd1' | 'r2';
+  isLocalPreview?: boolean;
+}> {
+  const file = rawFile.type.startsWith('image/') ? await compressImageForD1(rawFile) : rawFile;
   const token = getStoredToken();
+
   if (token && token !== 'local-preview-token') {
     const formData = new FormData();
     formData.append('file', file);
@@ -288,17 +331,27 @@ export async function uploadMediaFile(
       headers: { Authorization: `Bearer ${token}` },
       body: formData,
     });
-    if (res.ok) {
+
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
       const data = (await res.json()) as {
         url: string;
         filename: string;
         fileSize: string;
+        storage?: 'd1' | 'r2';
       };
       return data;
     }
+
+    if (contentType.includes('application/json')) {
+      const errData = (await res.json()) as { error?: string };
+      if (res.status === 400 && errData.error) {
+        throw new Error(errData.error);
+      }
+    }
   }
 
-  // Graceful local preview (Data URL for images, Object URL for PDFs) when R2 isn't bound yet
+  // Graceful local preview (Data URL for images, Object URL for PDFs) when D1 isn't bound yet
   const sizeLabel =
     file.size < 1024 * 1024
       ? `${Math.max(1, Math.round(file.size / 1024))} KB`
