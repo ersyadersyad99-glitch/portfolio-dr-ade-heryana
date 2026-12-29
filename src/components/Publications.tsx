@@ -35,6 +35,7 @@ export const Publications: React.FC = () => {
   const [crossrefWorks, setCrossrefWorks] = useState<PublicationItem[]>([]);
   const [isSyncing, setIsSyncing] = useState(true);
   const [syncError, setSyncError] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +103,15 @@ export const Publications: React.FC = () => {
       );
     });
   }, [allPublications, searchQuery, selectedCategory, lang]);
+
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [searchQuery, selectedCategory]);
+
+  const visiblePublications = useMemo(
+    () => filteredPublications.slice(0, visibleCount),
+    [filteredPublications, visibleCount]
+  );
 
   const handleDownload = async (pub: PublicationItem) => {
     await triggerPublicationDownload(pub, lang);
@@ -245,7 +255,7 @@ export const Publications: React.FC = () => {
       ) : (
         <motion.div layout className="space-y-4">
           <AnimatePresence mode="popLayout">
-            {filteredPublications.map((pub) => {
+            {visiblePublications.map((pub) => {
               const isDownloaded = downloadedId === pub.id;
               const isCrossref = pub.source === 'crossref' && Boolean(pub.externalUrl);
               return (
@@ -360,6 +370,22 @@ export const Publications: React.FC = () => {
               );
             })}
           </AnimatePresence>
+
+          {filteredPublications.length > visibleCount && (
+            <div className="flex justify-center pt-4">
+              <motion.button
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setVisibleCount((c) => c + 12)}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#B89552]/50 bg-white px-6 py-2.5 text-xs font-semibold text-[#0B1F2A] shadow-2xs transition-colors hover:border-[#B89552] hover:bg-[#F6EFE2]"
+              >
+                {lang === 'id'
+                  ? `Tampilkan Lebih Banyak (${filteredPublications.length - visibleCount} tersisa)`
+                  : `Load More Works (${filteredPublications.length - visibleCount} remaining)`}
+              </motion.button>
+            </div>
+          )}
         </motion.div>
       )}
 

@@ -26,7 +26,7 @@ interface CrossrefResponse {
   };
 }
 
-const CACHE_KEY = 'ade-heryana-crossref-works-v1';
+const CACHE_KEY = 'ade-heryana-crossref-works-v2';
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
 function matchesAdeHeryana(authors?: CrossrefAuthor[]): boolean {
@@ -98,8 +98,10 @@ export async function fetchCrossrefPublications(): Promise<PublicationItem[]> {
     // Ignore sessionStorage errors
   }
 
+  // Important: omit sort=published on Crossref query.author so Crossref ranks by author relevance first
+  // (otherwise Crossref returns unrelated 2026 papers matching only "Ade" or only "Heryana").
   const endpoint =
-    'https://api.crossref.org/works?query.author=Ade+Heryana&rows=50&sort=published&order=desc&select=DOI,title,author,container-title,publisher,published,issued,URL,abstract,is-referenced-by-count,type';
+    'https://api.crossref.org/works?query.author=Ade+Heryana&rows=100&select=DOI,title,author,container-title,publisher,published,issued,URL,abstract,is-referenced-by-count,type';
 
   const response = await fetch(endpoint, {
     headers: { Accept: 'application/json' },
