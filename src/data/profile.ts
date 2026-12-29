@@ -100,8 +100,8 @@ export const PROFILE_META: ProfileMeta = {
     {
       label: 'ResearchGate',
       handle: {
-        id: 'Score 5.222 · 745 Sitasi · h-index 12',
-        en: 'Score 5,222 · 745 Citations · h-index 12',
+        id: 'Score 5.294 · 794 Sitasi · h-index 13',
+        en: 'Score 5,294 · 794 Citations · h-index 13',
       },
       url: 'https://www.researchgate.net/profile/Ade-Heryana',
       type: 'orcid',
@@ -168,8 +168,8 @@ export const QUICK_STATS: StatItem[] = [
     value: '1.090',
     label: { id: 'SINTA Score Overall', en: 'SINTA Overall Score' },
     sublabel: {
-      id: '3Yr Score 308 · ResearchGate 5.222',
-      en: '3Yr Score 308 · ResearchGate 5,222',
+      id: '3Yr Score 308 · ResearchGate 5.294',
+      en: '3Yr Score 308 · ResearchGate 5,294',
     },
   },
   {
@@ -481,16 +481,16 @@ export const AWARD_LIST: AwardItem[] = [
     id: 'awd-1',
     year: '2026',
     title: {
-      id: 'Rekognisi Dampak Ilmiah Tinggi — Google Scholar (2.309 Sitasi, h-index 18)',
-      en: 'High Scholarly Impact — Google Scholar (2,309 Citations, h-index 18)',
+      id: 'Rekognisi Dampak Ilmiah Tinggi — Google Scholar (2.416 Sitasi, h-index 19)',
+      en: 'High Scholarly Impact — Google Scholar (2,416 Citations, h-index 19)',
     },
     institution: {
-      id: 'Google Scholar · i10-index 44 (Update Oktober 2026)',
-      en: 'Google Scholar · i10-index 44 (Updated October 2026)',
+      id: 'Google Scholar · i10-index 45',
+      en: 'Google Scholar · i10-index 45',
     },
     description: {
-      id: 'Karya tulis di bidang metodologi penelitian kesehatan masyarakat, manajemen pelayanan kesehatan, dan kebijakan penanggulangan wabah telah disitasi lebih dari 2.300 kali secara nasional dan internasional.',
-      en: 'Published scholarship in public health research methodology, healthcare management, and outbreak policy has garnered over 2,300 citations nationwide and internationally.',
+      id: 'Karya tulis di bidang metodologi penelitian kesehatan masyarakat, manajemen pelayanan kesehatan, dan kebijakan penanggulangan wabah telah disitasi lebih dari 2.400 kali secara nasional dan internasional.',
+      en: 'Published scholarship in public health research methodology, healthcare management, and outbreak policy has garnered over 2,400 citations nationwide and internationally.',
     },
   },
   {
@@ -513,12 +513,12 @@ export const AWARD_LIST: AwardItem[] = [
     id: 'awd-3',
     year: '2026',
     title: {
-      id: 'ResearchGate Score 5.222 & SINTA Score Overall 1.090',
-      en: 'ResearchGate Score 5,222 & SINTA Overall Score 1,090',
+      id: 'ResearchGate Score 5.294 & SINTA Score Overall 1.090',
+      en: 'ResearchGate Score 5,294 & SINTA Overall Score 1,090',
     },
     institution: {
-      id: 'ResearchGate (h-index 12, 745 Sitasi) & SINTA Kemdikbudristek (3Yr: 308)',
-      en: 'ResearchGate (h-index 12, 745 Citations) & SINTA (3Yr Score: 308)',
+      id: 'ResearchGate (h-index 13, 794 Sitasi) & SINTA Kemdiktisaintek (3Yr: 308)',
+      en: 'ResearchGate (h-index 13, 794 Citations) & SINTA (3Yr Score: 308)',
     },
     description: {
       id: 'Konsistensi produktivitas riset dan diseminasi ilmu kesehatan masyarakat terbuka yang terindeks kuat pada platform kolaborasi ilmiah nasional maupun global.',

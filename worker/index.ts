@@ -881,7 +881,7 @@ export default {
           url: sintaUrl,
         };
         const researchGate = {
-          score: '5.222',
+          score: '5.294',
           live: false,
           url: researchGateUrl,
         };

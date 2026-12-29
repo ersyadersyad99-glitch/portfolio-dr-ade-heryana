@@ -35,7 +35,7 @@ export const DEFAULT_ACADEMIC_METRICS: AcademicMetrics = {
     url: 'https://sinta.kemdiktisaintek.go.id/authors/profile/6007426',
   },
   researchGate: {
-    score: '5.222',
+    score: '5.294',
     live: false,
     url: 'https://www.researchgate.net/profile/Ade-Heryana',
   },
