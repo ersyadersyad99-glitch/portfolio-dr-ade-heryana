@@ -60,11 +60,10 @@ export const AdminAnalyticsPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-            Analisis Grafik Pengunjung (Cloudflare D1 Live)
+            Analisis Grafik Pengunjung
           </h2>
           <p className="text-xs text-[#57534E]">
-            Menampilkan data kunjungan dan unduhan PDF aktual langsung dari tabel{' '}
-            <code className="font-mono">analytics_events</code> di Cloudflare D1.
+            Menampilkan data kunjungan dan unduhan PDF aktual secara langsung.
           </p>
         </div>
 

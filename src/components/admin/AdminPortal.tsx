@@ -538,7 +538,7 @@ export const AdminPortal: React.FC = () => {
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
             Dr. Ade Heryana, S.St, M.KM — Kelola publikasi PDF, foto kegiatan, artikel opini, dan
-            analisis pengunjung secara langsung melalui Cloudflare D1.
+            analisis pengunjung secara langsung dan terintegrasi.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -625,18 +625,12 @@ export const AdminPortal: React.FC = () => {
             <span className="font-editorial text-xl font-semibold text-[#0B1F2A]">
               Portal Admin
             </span>
-            <span
-              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex ${
-                session.d1Connected
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-amber-300 bg-amber-50 text-amber-900'
-              }`}
-            >
-              <Cloud className="h-3 w-3" />
-              {session.d1Connected
-                ? 'Cloudflare D1 Aktif (Single Source of Truth)'
-                : 'D1 Belum Terhubung (503)'}
-            </span>
+            {!session.d1Connected && (
+              <span className="hidden items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 sm:inline-flex">
+                <Cloud className="h-3 w-3" />
+                Database Belum Terhubung (503)
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -648,7 +642,7 @@ export const AdminPortal: React.FC = () => {
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[#B89552] ${isRefreshing ? 'animate-spin' : ''}`}
               />
-              Sync D1
+              Sinkronkan
             </button>
             <Link
               to="/"
