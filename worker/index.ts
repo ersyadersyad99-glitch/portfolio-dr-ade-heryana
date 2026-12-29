@@ -11,6 +11,27 @@ const DEFAULT_ADMIN_EMAIL = 'heryana@esaunggul.ac.id';
 const DEFAULT_ADMIN_PASSWORD = 'AdeHeryana2026!';
 const DEFAULT_JWT_SECRET = 'ade-heryana-portfolio-dev-secret-change-in-cloudflare-env';
 
+const OFFICIAL_SOCIAL_LINKS = [
+  {
+    platform: 'linkedin',
+    label: 'LinkedIn',
+    handle: 'linkedin.com/in/adeheryana',
+    url: 'https://www.linkedin.com/in/adeheryana/',
+  },
+  {
+    platform: 'instagram',
+    label: 'Instagram',
+    handle: '@ade.heryana',
+    url: 'https://www.instagram.com/ade.heryana/',
+  },
+  {
+    platform: 'facebook',
+    label: 'Facebook',
+    handle: 'facebook.com/ade.heryana',
+    url: 'https://www.facebook.com/ade.heryana/',
+  },
+];
+
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -310,6 +331,7 @@ export default {
           publications: [],
           opinions: [],
           activities: [],
+          socialLinks: OFFICIAL_SOCIAL_LINKS,
         });
       }
       try {
@@ -328,6 +350,7 @@ export default {
           activities: (acts.results || []).map((r) =>
             mapActivityRow(r as Record<string, unknown>)
           ),
+          socialLinks: OFFICIAL_SOCIAL_LINKS,
         });
       } catch {
         return jsonResponse({
@@ -335,6 +358,7 @@ export default {
           publications: [],
           opinions: [],
           activities: [],
+          socialLinks: OFFICIAL_SOCIAL_LINKS,
         });
       }
     }

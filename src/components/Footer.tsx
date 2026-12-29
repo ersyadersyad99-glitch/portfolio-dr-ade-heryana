@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Mail } from 'lucide-react';
+import { ArrowUpRight, Facebook, Instagram, Linkedin, Mail } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
@@ -28,6 +28,26 @@ export const Footer: React.FC = () => {
               <Mail className="h-4 w-4 text-[#B89552]" />
               {PROFILE_META.email}
             </a>
+
+            {/* Official Social Media Icon Links */}
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              {PROFILE_META.socialLinks.map((social) => (
+                <a
+                  key={social.platform}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.label}
+                  title={`${social.label} — ${social.handle}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1.5 text-xs font-semibold text-[#0B1F2A] transition-colors hover:border-[#B89552] hover:bg-[#F6EFE2]"
+                >
+                  {social.platform === 'linkedin' && <Linkedin className="h-3.5 w-3.5 text-[#B89552]" />}
+                  {social.platform === 'instagram' && <Instagram className="h-3.5 w-3.5 text-[#B89552]" />}
+                  {social.platform === 'facebook' && <Facebook className="h-3.5 w-3.5 text-[#B89552]" />}
+                  <span>{social.label}</span>
+                </a>
+              ))}
+            </div>
           </div>
 
           <div className="md:col-span-3">

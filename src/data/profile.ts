@@ -125,6 +125,26 @@ export const PROFILE_META: ProfileMeta = {
       type: 'email',
     },
   ],
+  socialLinks: [
+    {
+      label: 'LinkedIn',
+      handle: 'linkedin.com/in/adeheryana',
+      url: 'https://www.linkedin.com/in/adeheryana/',
+      platform: 'linkedin',
+    },
+    {
+      label: 'Instagram',
+      handle: '@ade.heryana',
+      url: 'https://www.instagram.com/ade.heryana/',
+      platform: 'instagram',
+    },
+    {
+      label: 'Facebook',
+      handle: 'facebook.com/ade.heryana',
+      url: 'https://www.facebook.com/ade.heryana/',
+      platform: 'facebook',
+    },
+  ],
 };
 
 export const QUICK_STATS: StatItem[] = [

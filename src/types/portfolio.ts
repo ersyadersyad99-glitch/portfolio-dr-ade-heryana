@@ -11,7 +11,14 @@ export interface AcademicLink {
   label: string;
   handle: Localized<string>;
   url: string;
-  type: 'scholar' | 'sinta' | 'orcid' | 'linkedin' | 'email';
+  type: 'scholar' | 'sinta' | 'orcid' | 'linkedin' | 'instagram' | 'facebook' | 'email';
+}
+
+export interface SocialLink {
+  label: string;
+  handle: string;
+  url: string;
+  platform: 'linkedin' | 'instagram' | 'facebook';
 }
 
 export interface PortraitSlide {
@@ -39,6 +46,7 @@ export interface ProfileMeta {
   portraitSlides: PortraitSlide[];
   expertise: Localized<string[]>;
   academicLinks: AcademicLink[];
+  socialLinks: SocialLink[];
 }
 
 export interface StatItem {

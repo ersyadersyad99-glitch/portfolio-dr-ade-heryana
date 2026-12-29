@@ -6,7 +6,9 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Facebook,
   GraduationCap,
+  Instagram,
   Linkedin,
   Mail,
   MapPin,
@@ -118,6 +120,10 @@ export const ActivitiesContact: React.FC = () => {
     switch (type) {
       case 'linkedin':
         return <Linkedin className="h-4 w-4 text-[#B89552]" />;
+      case 'instagram':
+        return <Instagram className="h-4 w-4 text-[#B89552]" />;
+      case 'facebook':
+        return <Facebook className="h-4 w-4 text-[#B89552]" />;
       case 'email':
         return <Mail className="h-4 w-4 text-[#B89552]" />;
       case 'scholar':
@@ -296,6 +302,36 @@ export const ActivitiesContact: React.FC = () => {
                           {link.label}
                         </p>
                         <p className="text-[11px] text-[#57534E]">{t(link.handle)}</p>
+                      </div>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 text-[#B89552] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </motion.a>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#E7E2D8] bg-white p-6">
+              <h3 className="font-editorial text-xl font-semibold text-[#0B1F2A]">
+                {t({ id: 'Media Sosial Resmi', en: 'Official Social Media' })}
+              </h3>
+              <div className="mt-4 space-y-2.5">
+                {PROFILE_META.socialLinks.map((social) => (
+                  <motion.a
+                    key={social.platform}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    whileHover={{ x: 3 }}
+                    transition={{ duration: 0.2 }}
+                    className="group flex items-center justify-between rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-4 py-3 transition-colors hover:border-[#B89552]/65 hover:bg-white"
+                  >
+                    <div className="flex items-center gap-3">
+                      {renderLinkIcon(social.platform)}
+                      <div>
+                        <p className="text-xs font-semibold text-[#141413] group-hover:text-[#0B1F2A]">
+                          {social.label}
+                        </p>
+                        <p className="text-[11px] text-[#57534E]">{social.handle}</p>
                       </div>
                     </div>
                     <ArrowUpRight className="h-4 w-4 text-[#B89552] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
