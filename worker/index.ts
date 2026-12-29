@@ -23,7 +23,7 @@ const OFFICIAL_SOCIAL_LINKS = [
     platform: 'linkedin',
     label: 'LinkedIn',
     handle: 'linkedin.com/in/adeheryana',
-    url: 'https://www.linkedin.com/in/adeheryana/',
+    url: 'https://www.linkedin.com/in/adeheryana',
   },
   {
     platform: 'instagram',
@@ -853,6 +853,96 @@ export default {
       // 1. Minimal public health check
       if (pathname === '/api/health' && request.method === 'GET') {
         return jsonResponse({ ok: true });
+      }
+
+      // 1b. Live Academic Metrics (Google Scholar + SINTA auto-sync, 6h cache, safe fallback)
+      if (pathname === '/api/metrics/academic' && request.method === 'GET') {
+        const scholarUrl = 'https://scholar.google.co.id/citations?user=hZlegOEAAAAJ&hl=en';
+        const sintaUrl = 'https://sinta.kemdiktisaintek.go.id/authors/profile/6007426';
+        const researchGateUrl = 'https://www.researchgate.net/profile/Ade-Heryana';
+
+        const fetchHeaders = {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        };
+
+        const scholar = {
+          citations: 2416,
+          hIndex: 19,
+          i10Index: 45,
+          live: false,
+          url: scholarUrl,
+        };
+        const sinta = {
+          overall: '1.090',
+          threeYear: '308',
+          live: false,
+          url: sintaUrl,
+        };
+        const researchGate = {
+          score: '5.222',
+          live: false,
+          url: researchGateUrl,
+        };
+
+        const fetchWithTimeout = async (targetUrl: string): Promise<string | null> => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5500);
+          try {
+            const res = await fetch(targetUrl, {
+              headers: fetchHeaders,
+              signal: controller.signal,
+            });
+            if (!res.ok) return null;
+            return await res.text();
+          } catch {
+            return null;
+          } finally {
+            clearTimeout(timer);
+          }
+        };
+
+        const [scholarHtml, sintaHtml] = await Promise.all([
+          fetchWithTimeout(scholarUrl),
+          fetchWithTimeout(sintaUrl),
+        ]);
+
+        if (scholarHtml) {
+          const nums = Array.from(
+            scholarHtml.matchAll(/class="gsc_rsb_std">(\d+)<\/td>/g),
+            (m) => Number(m[1])
+          );
+          if (nums.length >= 5 && Number.isFinite(nums[0]) && nums[0] > 0) {
+            scholar.citations = nums[0];
+            scholar.hIndex = nums[2];
+            scholar.i10Index = nums[4];
+            scholar.live = true;
+          }
+        }
+
+        if (sintaHtml) {
+          const prNums = Array.from(
+            sintaHtml.matchAll(/class="pr-num[^"]*">([^<]+)</g),
+            (m) => m[1].trim()
+          );
+          if (prNums.length >= 2 && prNums[0]) {
+            sinta.overall = prNums[0];
+            sinta.threeYear = prNums[1];
+            sinta.live = true;
+          }
+        }
+
+        return jsonResponse(
+          {
+            scholar,
+            sinta,
+            researchGate,
+            updatedAt: new Date().toISOString(),
+          },
+          200,
+          { 'Cache-Control': 'public, max-age=21600, s-maxage=21600' }
+        );
       }
 
       // 2. Serve uploaded media strictly from Cloudflare D1 (NO R2)

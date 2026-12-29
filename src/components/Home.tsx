@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -12,6 +12,13 @@ import { useLanguage } from '../context/LanguageContext';
 import { useContent } from '../context/ContentContext';
 import { PROFILE_META, QUICK_STATS } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
+import {
+  AcademicMetrics,
+  DEFAULT_ACADEMIC_METRICS,
+  fetchAcademicMetrics,
+  formatEnglishNumber,
+  formatIndonesianNumber,
+} from '../services/metricsApi';
 import { SEO } from './SEO';
 import {
   InteractiveHeading,
@@ -21,8 +28,59 @@ import {
 } from './MotionPrimitives';
 
 export const Home: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { activities, publications } = useContent();
+  const [metrics, setMetrics] = useState<AcademicMetrics>(DEFAULT_ACADEMIC_METRICS);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAcademicMetrics().then((data) => {
+      if (active) setMetrics(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const liveStats = useMemo(() => {
+    const formattedCitations =
+      lang === 'id'
+        ? formatIndonesianNumber(metrics.scholar.citations)
+        : formatEnglishNumber(metrics.scholar.citations);
+
+    return QUICK_STATS.map((stat, idx) => {
+      if (idx === 1) {
+        return {
+          ...stat,
+          value: formattedCitations,
+          sublabel: {
+            id: `h-index ${metrics.scholar.hIndex} · i10-index ${metrics.scholar.i10Index}`,
+            en: `h-index ${metrics.scholar.hIndex} · i10-index ${metrics.scholar.i10Index}`,
+          },
+          href: metrics.scholar.url,
+        };
+      }
+      if (idx === 2) {
+        return {
+          ...stat,
+          value: metrics.sinta.overall,
+          sublabel: {
+            id: `3Yr Score ${metrics.sinta.threeYear} · ResearchGate ${metrics.researchGate.score}`,
+            en: `3Yr Score ${metrics.sinta.threeYear} · ResearchGate ${metrics.researchGate.score.replace('.', ',')}`,
+          },
+          href: metrics.sinta.url,
+        };
+      }
+      if (idx === 3) {
+        return {
+          ...stat,
+          href: metrics.researchGate.url,
+        };
+      }
+      return { ...stat, href: undefined as string | undefined };
+    });
+  }, [lang, metrics]);
+
   const featuredActivities = activities.filter((a) => a.featured).slice(0, 2);
   const featuredPublications = publications.filter((p) => p.featured).slice(0, 3);
 
@@ -156,23 +214,42 @@ export const Home: React.FC = () => {
       <Reveal>
         <section aria-label={t(UI_TRANSLATIONS.home.statsAria)}>
           <div className="grid grid-cols-2 divide-y divide-[#E7E2D8] overflow-hidden rounded-xl border border-[#E7E2D8] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            {QUICK_STATS.map((stat, idx) => (
-              <motion.div
-                key={stat.value + idx}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5, delay: idx * 0.07, ease: LUXURY_EASE }}
-                className="p-6 transition-colors hover:bg-[#FBF9F5]/70 sm:p-7"
-              >
-                <p className="font-editorial text-4xl font-semibold text-[#0B1F2A] sm:text-[42px]">
-                  {stat.value}
-                </p>
-                <div className="mt-2 h-px w-7 bg-[#B89552]/70" />
-                <p className="mt-2.5 text-sm font-semibold text-[#141413]">{t(stat.label)}</p>
-                <p className="mt-0.5 text-xs text-[#57534E]">{t(stat.sublabel)}</p>
-              </motion.div>
-            ))}
+            {liveStats.map((stat, idx) => {
+              const cardContent = (
+                <>
+                  <p className="font-editorial text-4xl font-semibold text-[#0B1F2A] sm:text-[42px]">
+                    {stat.value}
+                  </p>
+                  <div className="mt-2 h-px w-7 bg-[#B89552]/70" />
+                  <p className="mt-2.5 text-sm font-semibold text-[#141413]">{t(stat.label)}</p>
+                  <p className="mt-0.5 text-xs text-[#57534E]">{t(stat.sublabel)}</p>
+                </>
+              );
+
+              return (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.5, delay: idx * 0.07, ease: LUXURY_EASE }}
+                  className="p-6 transition-colors hover:bg-[#FBF9F5]/70 sm:p-7"
+                >
+                  {stat.href ? (
+                    <a
+                      href={stat.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block focus:outline-none"
+                    >
+                      {cardContent}
+                    </a>
+                  ) : (
+                    cardContent
+                  )}
+                </motion.div>
+              );
+            })}
           </div>
         </section>
       </Reveal>

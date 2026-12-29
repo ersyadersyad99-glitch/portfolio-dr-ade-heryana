@@ -31,22 +31,28 @@ export const Footer: React.FC = () => {
 
             {/* Official Social Media Icon Links */}
             <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              {PROFILE_META.socialLinks.map((social) => (
-                <a
-                  key={social.platform}
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.label}
-                  title={`${social.label} — ${social.handle}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1.5 text-xs font-semibold text-[#0B1F2A] transition-colors hover:border-[#B89552] hover:bg-[#F6EFE2]"
-                >
-                  {social.platform === 'linkedin' && <Linkedin className="h-3.5 w-3.5 text-[#B89552]" />}
-                  {social.platform === 'instagram' && <Instagram className="h-3.5 w-3.5 text-[#B89552]" />}
-                  {social.platform === 'facebook' && <Facebook className="h-3.5 w-3.5 text-[#B89552]" />}
-                  <span>{social.label}</span>
-                </a>
-              ))}
+              {PROFILE_META.socialLinks.map((social) => {
+                const isMobile =
+                  typeof navigator !== 'undefined' &&
+                  /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                const openInNewTab = !(isMobile && social.platform === 'linkedin');
+                return (
+                  <a
+                    key={social.platform}
+                    href={social.url}
+                    target={openInNewTab ? '_blank' : undefined}
+                    rel={openInNewTab ? 'noopener noreferrer' : undefined}
+                    aria-label={social.label}
+                    title={`${social.label} — ${social.handle}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1.5 text-xs font-semibold text-[#0B1F2A] transition-colors hover:border-[#B89552] hover:bg-[#F6EFE2]"
+                  >
+                    {social.platform === 'linkedin' && <Linkedin className="h-3.5 w-3.5 text-[#B89552]" />}
+                    {social.platform === 'instagram' && <Instagram className="h-3.5 w-3.5 text-[#B89552]" />}
+                    {social.platform === 'facebook' && <Facebook className="h-3.5 w-3.5 text-[#B89552]" />}
+                    <span>{social.label}</span>
+                  </a>
+                );
+              })}
             </div>
           </div>
 

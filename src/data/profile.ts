@@ -91,8 +91,8 @@ export const PROFILE_META: ProfileMeta = {
     {
       label: 'Google Scholar',
       handle: {
-        id: '2.309 Sitasi · h-index 18 · i10-index 44',
-        en: '2,309 Citations · h-index 18 · i10-index 44',
+        id: '2.416 Sitasi · h-index 19 · i10-index 45',
+        en: '2,416 Citations · h-index 19 · i10-index 45',
       },
       url: 'https://scholar.google.co.id/citations?user=hZlegOEAAAAJ&hl=en',
       type: 'scholar',
@@ -107,12 +107,12 @@ export const PROFILE_META: ProfileMeta = {
       type: 'orcid',
     },
     {
-      label: 'SINTA Kemdikbudristek',
+      label: 'SINTA Kemdiktisaintek',
       handle: {
         id: 'Score Overall 1.090 · Score 3Yr 308',
         en: 'Overall Score 1,090 · 3Yr Score 308',
       },
-      url: 'https://sinta.kemdikbud.go.id/authors/profile/6007426',
+      url: 'https://sinta.kemdiktisaintek.go.id/authors/profile/6007426',
       type: 'sinta',
     },
     {
@@ -129,7 +129,7 @@ export const PROFILE_META: ProfileMeta = {
     {
       label: 'LinkedIn',
       handle: 'linkedin.com/in/adeheryana',
-      url: 'https://www.linkedin.com/in/adeheryana/',
+      url: 'https://www.linkedin.com/in/adeheryana',
       platform: 'linkedin',
     },
     {
@@ -157,11 +157,11 @@ export const QUICK_STATS: StatItem[] = [
     },
   },
   {
-    value: '2.309',
+    value: '2.416',
     label: { id: 'Sitasi Google Scholar', en: 'Google Scholar Citations' },
     sublabel: {
-      id: 'h-index 18 · i10-index 44 (Okt 2026)',
-      en: 'h-index 18 · i10-index 44 (Oct 2026)',
+      id: 'h-index 19 · i10-index 45',
+      en: 'h-index 19 · i10-index 45',
     },
   },
   {
