@@ -153,11 +153,11 @@ export const QUICK_STATS: StatItem[] = [
     },
   },
   {
-    value: '7',
-    label: { id: 'Riset & Kebijakan Strategis', en: 'Strategic Research Projects' },
+    value: '230+',
+    label: { id: 'Publikasi & Karya Ilmiah', en: 'Publications & Works' },
     sublabel: {
-      id: 'Mitigasi Wabah, Radiasi & Kesehatan Publik',
-      en: 'Outbreak Policy, Radiation & Public Health',
+      id: 'Artikel, Buku & Modul (ResearchGate & Scholar)',
+      en: 'Articles, Books & Modules (ResearchGate & Scholar)',
     },
   },
 ];

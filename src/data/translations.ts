@@ -142,8 +142,8 @@ export const UI_TRANSLATIONS = {
       en: 'Explore the complete scholarly archive',
     },
     archiveMoreSubtitle: {
-      id: 'Akses daftar lengkap 100+ publikasi, sitasi, dan naskah penuh melalui profil ilmiah resmi berikut:',
-      en: 'Browse 100+ publications, citation metrics, and full-text manuscripts across official academic profiles:',
+      id: 'Akses daftar lengkap 230+ publikasi, sitasi, dan naskah penuh melalui profil ilmiah resmi berikut:',
+      en: 'Browse 230+ publications, citation metrics, and full-text manuscripts across official academic profiles:',
     },
     preview: { id: 'Pratinjau', en: 'Preview' },
     previewHeader: { id: 'Pratinjau Dokumen PDF', en: 'PDF Document Preview' },
