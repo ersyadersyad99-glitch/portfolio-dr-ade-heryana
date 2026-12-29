@@ -1,30 +1,39 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
+  Archive,
   ArrowLeft,
   BarChart3,
   BookOpen,
   Calendar,
   CheckCircle2,
   Cloud,
+  Edit3,
+  Eye,
+  EyeOff,
   Feather,
   FileUp,
   Image as ImageIcon,
   Lock,
   LogOut,
   Plus,
+  RefreshCw,
+  Search,
   Trash2,
   X,
 } from 'lucide-react';
 import { useContent } from '../../context/ContentContext';
 import {
   adminLogin,
+  adminLogout,
   AdminSession,
-  setStoredToken,
+  ApiError,
   uploadMediaFile,
   verifyAdminSession,
 } from '../../services/cmsApi';
 import {
+  ContentStatus,
   OngoingActivity,
   OpinionArticle,
   PublicationCategoryKey,
@@ -33,44 +42,80 @@ import {
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 
 type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions';
+type StatusFilter = 'all' | ContentStatus;
+
+const STATUS_BADGE: Record<ContentStatus, { label: string; cls: string }> = {
+  published: {
+    label: 'Published',
+    cls: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  },
+  draft: {
+    label: 'Draft',
+    cls: 'border-amber-200 bg-amber-50 text-amber-800',
+  },
+  archived: {
+    label: 'Archived',
+    cls: 'border-zinc-300 bg-zinc-100 text-zinc-700',
+  },
+};
 
 export const AdminPortal: React.FC = () => {
   const {
-    publications,
-    opinions,
-    activities,
-    upsertPublication,
+    adminPublications,
+    adminOpinions,
+    adminActivities,
+    isRefreshing,
+    refreshAdminContent,
+    createPublication,
+    updatePublication,
     removePublication,
-    upsertOpinion,
+    createOpinion,
+    updateOpinion,
     removeOpinion,
-    upsertActivity,
+    createActivity,
+    updateActivity,
     removeActivity,
   } = useContent();
 
   const [session, setSession] = useState<AdminSession | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Search & Status Filter
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [previewItem, setPreviewItem] = useState<{ title: string; body: string; meta: string } | null>(
+    null
+  );
 
   // Login Form
-  const [email, setEmail] = useState('heryana@esaunggul.ac.id');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Activity Form
+  // Activity Form (Create + Edit)
+  const [editingActId, setEditingActId] = useState<string | null>(null);
   const [actTitle, setActTitle] = useState('');
+  const [actTitleEn, setActTitleEn] = useState('');
   const [actCategory, setActCategory] = useState('Penelitian');
   const [actPeriod, setActPeriod] = useState('2026');
   const [actPartner, setActPartner] = useState('Universitas Esa Unggul');
   const [actDesc, setActDesc] = useState('');
-  const [actStatus, setActStatus] = useState('Aktif Berjalan');
+  const [actDescEn, setActDescEn] = useState('');
+  const [actStatusNote, setActStatusNote] = useState('Aktif Berjalan');
   const [actPhotoUrl, setActPhotoUrl] = useState('');
+  const [actMediaId, setActMediaId] = useState('');
   const [actFeatured, setActFeatured] = useState(true);
+  const [actPublishStatus, setActPublishStatus] = useState<ContentStatus>('published');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  // Publication Form
+  // Publication Form (Create + Edit)
+  const [editingPubId, setEditingPubId] = useState<string | null>(null);
   const [pubTitle, setPubTitle] = useState('');
+  const [pubTitleEn, setPubTitleEn] = useState('');
   const [pubCategory, setPubCategory] = useState<Exclude<PublicationCategoryKey, 'all'>>('journal');
   const [pubYear, setPubYear] = useState(String(new Date().getFullYear()));
   const [pubPublisher, setPubPublisher] = useState('');
@@ -78,30 +123,52 @@ export const AdminPortal: React.FC = () => {
   const [pubDoi, setPubDoi] = useState('');
   const [pubExternalUrl, setPubExternalUrl] = useState('');
   const [pubAbstract, setPubAbstract] = useState('');
+  const [pubAbstractEn, setPubAbstractEn] = useState('');
   const [pubKeywords, setPubKeywords] = useState('Kesehatan Masyarakat, Big Data');
   const [pubPdfUrl, setPubPdfUrl] = useState('');
+  const [pubMediaId, setPubMediaId] = useState('');
   const [pubPdfFilename, setPubPdfFilename] = useState('');
   const [pubFileSize, setPubFileSize] = useState('PDF');
   const [pubFeatured, setPubFeatured] = useState(true);
+  const [pubPublishStatus, setPubPublishStatus] = useState<ContentStatus>('published');
   const [uploadingPdf, setUploadingPdf] = useState(false);
 
-  // Opinion Form
+  // Opinion Form (Create + Edit)
+  const [editingOpId, setEditingOpId] = useState<string | null>(null);
   const [opTitle, setOpTitle] = useState('');
+  const [opTitleEn, setOpTitleEn] = useState('');
   const [opSubtitle, setOpSubtitle] = useState('');
   const [opCategory, setOpCategory] = useState('Kebijakan Kesehatan');
   const [opReadingTime, setOpReadingTime] = useState('5 menit baca');
   const [opBody, setOpBody] = useState('');
   const [opTakeaways, setOpTakeaways] = useState('');
+  const [opPublishStatus, setOpPublishStatus] = useState<ContentStatus>('published');
 
   useEffect(() => {
     verifyAdminSession()
-      .then((res) => setSession(res))
+      .then((res) => {
+        setSession(res);
+        if (res) {
+          void refreshAdminContent().catch((err) => {
+            notify('error', err instanceof Error ? err.message : 'Gagal memuat konten D1.');
+          });
+        }
+      })
       .finally(() => setCheckingAuth(false));
-  }, []);
+  }, [refreshAdminContent]);
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 4000);
+  const notify = (type: 'success' | 'error', text: string) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 5000);
+  };
+
+  const handleApiError = (err: unknown, fallbackMsg: string) => {
+    if (err instanceof ApiError && err.status === 401) {
+      setSession(null);
+      notify('error', err.message);
+      return;
+    }
+    notify('error', err instanceof Error ? err.message : fallbackMsg);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -112,6 +179,7 @@ export const AdminPortal: React.FC = () => {
       const res = await adminLogin(email, password);
       setSession(res);
       setPassword('');
+      await refreshAdminContent();
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Login gagal.');
     } finally {
@@ -119,9 +187,107 @@ export const AdminPortal: React.FC = () => {
     }
   };
 
-  const handleLogout = () => {
-    setStoredToken(null);
+  const handleLogout = async () => {
+    await adminLogout();
     setSession(null);
+  };
+
+  const resetActivityForm = () => {
+    setEditingActId(null);
+    setActTitle('');
+    setActTitleEn('');
+    setActCategory('Penelitian');
+    setActPeriod('2026');
+    setActPartner('Universitas Esa Unggul');
+    setActDesc('');
+    setActDescEn('');
+    setActStatusNote('Aktif Berjalan');
+    setActPhotoUrl('');
+    setActMediaId('');
+    setActFeatured(true);
+    setActPublishStatus('published');
+  };
+
+  const resetPubForm = () => {
+    setEditingPubId(null);
+    setPubTitle('');
+    setPubTitleEn('');
+    setPubCategory('journal');
+    setPubYear(String(new Date().getFullYear()));
+    setPubPublisher('');
+    setPubAuthors('Dr. Ade Heryana, S.St, M.KM');
+    setPubDoi('');
+    setPubExternalUrl('');
+    setPubAbstract('');
+    setPubAbstractEn('');
+    setPubKeywords('Kesehatan Masyarakat, Big Data');
+    setPubPdfUrl('');
+    setPubMediaId('');
+    setPubPdfFilename('');
+    setPubFileSize('PDF');
+    setPubFeatured(true);
+    setPubPublishStatus('published');
+  };
+
+  const resetOpForm = () => {
+    setEditingOpId(null);
+    setOpTitle('');
+    setOpTitleEn('');
+    setOpSubtitle('');
+    setOpCategory('Kebijakan Kesehatan');
+    setOpReadingTime('5 menit baca');
+    setOpBody('');
+    setOpTakeaways('');
+    setOpPublishStatus('published');
+  };
+
+  const startEditActivity = (item: OngoingActivity) => {
+    setEditingActId(item.id);
+    setActTitle(item.title.id);
+    setActTitleEn(item.title.en);
+    setActCategory(item.category.id);
+    setActPeriod(item.period.id);
+    setActPartner(item.partner.id);
+    setActDesc(item.description.id);
+    setActDescEn(item.description.en);
+    setActStatusNote(item.statusNote.id);
+    setActPhotoUrl(item.photoUrl || '');
+    setActMediaId(item.mediaId || '');
+    setActFeatured(Boolean(item.featured));
+    setActPublishStatus(item.status || 'published');
+  };
+
+  const startEditPublication = (pub: PublicationItem) => {
+    setEditingPubId(pub.id);
+    setPubTitle(pub.title.id);
+    setPubTitleEn(pub.title.en);
+    setPubCategory(pub.categoryKey);
+    setPubYear(String(pub.year));
+    setPubPublisher(pub.publisher.id);
+    setPubAuthors(pub.authors);
+    setPubDoi(pub.doiOrIsbn);
+    setPubExternalUrl(pub.externalUrl || '');
+    setPubAbstract(pub.abstract.id);
+    setPubAbstractEn(pub.abstract.en);
+    setPubKeywords(pub.keywords.id.join(', '));
+    setPubPdfUrl(pub.pdfPath || '');
+    setPubMediaId(pub.mediaId || '');
+    setPubPdfFilename(pub.pdfFilename || '');
+    setPubFileSize(pub.fileSize || 'PDF');
+    setPubFeatured(Boolean(pub.featured));
+    setPubPublishStatus(pub.status || 'published');
+  };
+
+  const startEditOpinion = (op: OpinionArticle) => {
+    setEditingOpId(op.id);
+    setOpTitle(op.title.id);
+    setOpTitleEn(op.title.en);
+    setOpSubtitle(op.subtitle.id);
+    setOpCategory(op.category.id);
+    setOpReadingTime(op.readingTime.id);
+    setOpBody(op.paragraphs.id.join('\n\n'));
+    setOpTakeaways(op.keyTakeaways.id.join('\n'));
+    setOpPublishStatus(op.status || 'published');
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,13 +297,10 @@ export const AdminPortal: React.FC = () => {
     try {
       const uploaded = await uploadMediaFile(file, 'activities');
       setActPhotoUrl(uploaded.url);
-      notify(
-        uploaded.isLocalPreview
-          ? 'Foto dimuat (mode preview lokal — bind Cloudflare D1 untuk simpan permanen).'
-          : 'Foto kegiatan berhasil dikompresi & disimpan permanen ke Cloudflare D1!'
-      );
+      setActMediaId(uploaded.mediaId);
+      notify('success', `Foto kegiatan tersimpan permanen di Cloudflare D1 (${uploaded.fileSize}).`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengunggah foto kegiatan.');
+      handleApiError(err, 'Gagal mengunggah foto kegiatan ke D1.');
     } finally {
       setUploadingPhoto(false);
     }
@@ -150,55 +313,63 @@ export const AdminPortal: React.FC = () => {
     try {
       const uploaded = await uploadMediaFile(file, 'pdfs');
       setPubPdfUrl(uploaded.url);
+      setPubMediaId(uploaded.mediaId);
       setPubPdfFilename(uploaded.filename);
       setPubFileSize(uploaded.fileSize);
-      notify(
-        uploaded.isLocalPreview
-          ? `PDF "${uploaded.filename}" siap (mode preview lokal).`
-          : `PDF "${uploaded.filename}" berhasil disimpan permanen ke Cloudflare D1!`
-      );
+      notify('success', `PDF "${uploaded.filename}" tersimpan permanen di Cloudflare D1.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Gagal mengunggah file PDF.');
+      handleApiError(err, 'Gagal mengunggah file PDF ke D1.');
     } finally {
       setUploadingPdf(false);
     }
   };
 
-  const handleSaveActivity = async (e: React.FormEvent) => {
+  const handleSaveActivity = async (e: React.FormEvent, overrideStatus?: ContentStatus) => {
     e.preventDefault();
     if (!actTitle.trim()) return;
+    setSaving(true);
+    const status = overrideStatus ?? actPublishStatus;
     const item: OngoingActivity = {
-      id: `act-${Date.now()}`,
-      title: { id: actTitle.trim(), en: actTitle.trim() },
+      id: editingActId || `act-${Date.now()}`,
+      title: { id: actTitle.trim(), en: actTitleEn.trim() || actTitle.trim() },
       category: { id: actCategory.trim(), en: actCategory.trim() },
       period: { id: actPeriod.trim(), en: actPeriod.trim() },
       partner: { id: actPartner.trim(), en: actPartner.trim() },
-      description: { id: actDesc.trim(), en: actDesc.trim() },
-      statusNote: { id: actStatus.trim(), en: actStatus.trim() },
+      description: { id: actDesc.trim(), en: actDescEn.trim() || actDesc.trim() },
+      statusNote: { id: actStatusNote.trim(), en: actStatusNote.trim() },
       photoUrl: actPhotoUrl || undefined,
+      mediaId: actMediaId || undefined,
       featured: actFeatured,
+      status,
     };
-    const mode = await upsertActivity(item);
-    setActTitle('');
-    setActDesc('');
-    setActPhotoUrl('');
-    notify(
-      mode === 'd1'
-        ? 'Kegiatan & foto tersimpan live ke Cloudflare D1 dan langsung tampil di website utama!'
-        : 'Kegiatan ditambahkan dan langsung tampil di website utama (mode preview lokal).'
-    );
+    try {
+      if (editingActId) {
+        await updateActivity(editingActId, item);
+        notify('success', `Kegiatan diperbarui (${status}) dan disinkronkan dengan D1.`);
+      } else {
+        await createActivity(item);
+        notify('success', `Kegiatan disimpan (${status}) ke Cloudflare D1.`);
+      }
+      resetActivityForm();
+    } catch (err) {
+      handleApiError(err, 'Gagal menyimpan kegiatan ke D1. Isian formulir Anda tetap dipertahankan.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSavePublication = async (e: React.FormEvent) => {
+  const handleSavePublication = async (e: React.FormEvent, overrideStatus?: ContentStatus) => {
     e.preventDefault();
     if (!pubTitle.trim()) return;
+    setSaving(true);
+    const status = overrideStatus ?? pubPublishStatus;
     const kwList = pubKeywords
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
     const item: PublicationItem = {
-      id: `pub-${Date.now()}`,
-      title: { id: pubTitle.trim(), en: pubTitle.trim() },
+      id: editingPubId || `pub-${Date.now()}`,
+      title: { id: pubTitle.trim(), en: pubTitleEn.trim() || pubTitle.trim() },
       categoryKey: pubCategory,
       year: Number(pubYear) || new Date().getFullYear(),
       publisher: {
@@ -207,34 +378,39 @@ export const AdminPortal: React.FC = () => {
       },
       authors: pubAuthors.trim() || 'Dr. Ade Heryana, S.St, M.KM',
       doiOrIsbn: pubDoi.trim() || `PUBLIKASI · ${pubYear}`,
-      abstract: { id: pubAbstract.trim(), en: pubAbstract.trim() },
+      abstract: { id: pubAbstract.trim(), en: pubAbstractEn.trim() || pubAbstract.trim() },
       keywords: { id: kwList, en: kwList },
       pages: { id: 'Naskah Lengkap', en: 'Full Text' },
       fileSize: pubFileSize,
       pdfPath: pubPdfUrl,
+      mediaId: pubMediaId || undefined,
       pdfFilename: pubPdfFilename || `Heryana_${pubYear}_Karya_Ilmiah.pdf`,
       externalUrl: pubExternalUrl.trim() || undefined,
       featured: pubFeatured,
+      status,
       source: 'curated',
     };
-    const mode = await upsertPublication(item);
-    setPubTitle('');
-    setPubPublisher('');
-    setPubDoi('');
-    setPubExternalUrl('');
-    setPubAbstract('');
-    setPubPdfUrl('');
-    setPubPdfFilename('');
-    notify(
-      mode === 'd1'
-        ? 'Publikasi & PDF tersimpan live ke Cloudflare D1 dan langsung tampil di halaman Karya!'
-        : 'Publikasi ditambahkan dan langsung tampil di halaman Karya (mode preview lokal).'
-    );
+    try {
+      if (editingPubId) {
+        await updatePublication(editingPubId, item);
+        notify('success', `Publikasi diperbarui (${status}) dan disinkronkan dengan D1.`);
+      } else {
+        await createPublication(item);
+        notify('success', `Publikasi disimpan (${status}) ke Cloudflare D1.`);
+      }
+      resetPubForm();
+    } catch (err) {
+      handleApiError(err, 'Gagal menyimpan publikasi ke D1. Isian formulir Anda tetap dipertahankan.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleSaveOpinion = async (e: React.FormEvent) => {
+  const handleSaveOpinion = async (e: React.FormEvent, overrideStatus?: ContentStatus) => {
     e.preventDefault();
     if (!opTitle.trim() || !opBody.trim()) return;
+    setSaving(true);
+    const status = overrideStatus ?? opPublishStatus;
     const paragraphs = opBody
       .split(/\n\s*\n/)
       .map((p) => p.trim())
@@ -250,8 +426,8 @@ export const AdminPortal: React.FC = () => {
     });
 
     const item: OpinionArticle = {
-      id: `op-${Date.now()}`,
-      title: { id: opTitle.trim(), en: opTitle.trim() },
+      id: editingOpId || `op-${Date.now()}`,
+      title: { id: opTitle.trim(), en: opTitleEn.trim() || opTitle.trim() },
       subtitle: { id: opSubtitle.trim(), en: opSubtitle.trim() },
       category: { id: opCategory.trim(), en: opCategory.trim() },
       date: { id: dateLabel, en: dateLabel },
@@ -262,18 +438,73 @@ export const AdminPortal: React.FC = () => {
         id: takeaways.length > 0 ? takeaways : [opSubtitle.trim() || opTitle.trim()],
         en: takeaways.length > 0 ? takeaways : [opSubtitle.trim() || opTitle.trim()],
       },
+      status,
     };
-    const mode = await upsertOpinion(item);
-    setOpTitle('');
-    setOpSubtitle('');
-    setOpBody('');
-    setOpTakeaways('');
-    notify(
-      mode === 'd1'
-        ? 'Artikel Opini tersimpan live ke Cloudflare D1!'
-        : 'Artikel Opini ditambahkan dan langsung tampil di website utama (mode preview lokal).'
-    );
+    try {
+      if (editingOpId) {
+        await updateOpinion(editingOpId, item);
+        notify('success', `Artikel Opini diperbarui (${status}) di Cloudflare D1.`);
+      } else {
+        await createOpinion(item);
+        notify('success', `Artikel Opini disimpan (${status}) ke Cloudflare D1.`);
+      }
+      resetOpForm();
+    } catch (err) {
+      handleApiError(err, 'Gagal menyimpan artikel ke D1. Isian formulir Anda tetap dipertahankan.');
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const quickToggleStatus = async (
+    type: 'publication' | 'opinion' | 'activity',
+    item: PublicationItem | OpinionArticle | OngoingActivity,
+    nextStatus: ContentStatus
+  ) => {
+    try {
+      if (type === 'publication') {
+        await updatePublication(item.id, { ...(item as PublicationItem), status: nextStatus });
+      } else if (type === 'opinion') {
+        await updateOpinion(item.id, { ...(item as OpinionArticle), status: nextStatus });
+      } else {
+        await updateActivity(item.id, { ...(item as OngoingActivity), status: nextStatus });
+      }
+      notify('success', `Status diubah menjadi "${nextStatus}" di Cloudflare D1.`);
+    } catch (err) {
+      handleApiError(err, 'Gagal mengubah status publikasi.');
+    }
+  };
+
+  const handleDelete = async (type: 'publication' | 'opinion' | 'activity', id: string) => {
+    try {
+      if (type === 'publication') await removePublication(id);
+      else if (type === 'opinion') await removeOpinion(id);
+      else await removeActivity(id);
+      notify('success', 'Item berhasil dihapus permanen dari Cloudflare D1.');
+    } catch (err) {
+      handleApiError(err, 'Gagal menghapus item dari D1.');
+    }
+  };
+
+  const matchesFilter = (title: string, status?: ContentStatus) => {
+    const s = status || 'published';
+    if (statusFilter !== 'all' && s !== statusFilter) return false;
+    if (!searchTerm.trim()) return true;
+    return title.toLowerCase().includes(searchTerm.trim().toLowerCase());
+  };
+
+  const filteredActivities = useMemo(
+    () => adminActivities.filter((a) => matchesFilter(a.title.id, a.status)),
+    [adminActivities, searchTerm, statusFilter]
+  );
+  const filteredPublications = useMemo(
+    () => adminPublications.filter((p) => matchesFilter(p.title.id, p.status)),
+    [adminPublications, searchTerm, statusFilter]
+  );
+  const filteredOpinions = useMemo(
+    () => adminOpinions.filter((o) => matchesFilter(o.title.id, o.status)),
+    [adminOpinions, searchTerm, statusFilter]
+  );
 
   if (checkingAuth) {
     return (
@@ -307,7 +538,7 @@ export const AdminPortal: React.FC = () => {
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
             Dr. Ade Heryana, S.St, M.KM — Kelola publikasi PDF, foto kegiatan, artikel opini, dan
-            analisis pengunjung secara mandiri.
+            analisis pengunjung secara langsung melalui Cloudflare D1.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
@@ -321,6 +552,7 @@ export const AdminPortal: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="email@institusi.ac.id"
                 className="mt-1.5 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-2.5 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
               />
             </div>
@@ -355,41 +587,38 @@ export const AdminPortal: React.FC = () => {
           </form>
 
           <p className="mt-6 border-t border-[#E7E2D8] pt-4 text-[11px] leading-relaxed text-[#57534E]">
-            Kredensial default staging: <code className="font-mono">heryana@esaunggul.ac.id</code>{' '}
-            / <code className="font-mono">AdeHeryana2026!</code> (ubah melalui Cloudflare Secrets:{' '}
-            <code className="font-mono">ADMIN_PASSWORD</code>).
+            Akses terbatas untuk administrator resmi. Sesi dilindungi cookie HttpOnly terenkripsi
+            dan pembatasan percobaan login otomatis.
           </p>
         </div>
       </div>
     );
   }
 
-  // AUTHENTICATED ADMIN DASHBOARD
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode; count?: number }[] = [
     { id: 'analytics', label: 'Grafik Pengunjung', icon: <BarChart3 className="h-4 w-4" /> },
     {
       id: 'activities',
       label: 'Kegiatan & Foto',
       icon: <Calendar className="h-4 w-4" />,
-      count: activities.length,
+      count: adminActivities.length,
     },
     {
       id: 'publications',
       label: 'Publikasi & PDF',
       icon: <BookOpen className="h-4 w-4" />,
-      count: publications.length,
+      count: adminPublications.length,
     },
     {
       id: 'opinions',
       label: 'Opini & Artikel',
       icon: <Feather className="h-4 w-4" />,
-      count: opinions.length,
+      count: adminOpinions.length,
     },
   ];
 
   return (
     <div className="min-h-screen bg-[#FBF9F5] text-[#141413]">
-      {/* Top Admin Bar */}
       <header className="sticky top-0 z-30 border-b border-[#E7E2D8] bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <div className="flex items-center gap-3">
@@ -400,19 +629,27 @@ export const AdminPortal: React.FC = () => {
               className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold sm:inline-flex ${
                 session.d1Connected
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-[#B89552]/40 bg-[#F6EFE2] text-[#0B1F2A]'
+                  : 'border-amber-300 bg-amber-50 text-amber-900'
               }`}
             >
               <Cloud className="h-3 w-3" />
               {session.d1Connected
-                ? session.r2Connected
-                  ? 'Cloudflare D1 + R2 Aktif'
-                  : 'Cloudflare D1 Aktif (Gratis)'
-                : 'Mode Preview (Bind D1 untuk Live)'}
+                ? 'Cloudflare D1 Aktif (Single Source of Truth)'
+                : 'D1 Belum Terhubung (503)'}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void refreshAdminContent()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E2D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1F2A] hover:border-[#B89552]"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-[#B89552] ${isRefreshing ? 'animate-spin' : ''}`}
+              />
+              Sync D1
+            </button>
             <Link
               to="/"
               className="rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-1.5 text-xs font-semibold text-[#0B1F2A] hover:border-[#B89552]"
@@ -421,7 +658,7 @@ export const AdminPortal: React.FC = () => {
             </Link>
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E2D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#57534E] hover:border-red-300 hover:text-red-700"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -432,8 +669,8 @@ export const AdminPortal: React.FC = () => {
       </header>
 
       <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
-        {/* Navigation Tabs */}
-        <div className="mb-8 flex flex-wrap gap-2 border-b border-[#E7E2D8] pb-4">
+        {/* Tabs */}
+        <div className="mb-6 flex flex-wrap gap-2 border-b border-[#E7E2D8] pb-4">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -463,27 +700,80 @@ export const AdminPortal: React.FC = () => {
           })}
         </div>
 
+        {/* Search & Status Filter Bar for CMS Tabs */}
+        {activeTab !== 'analytics' && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E2D8] bg-white p-3.5">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#57534E]/60" />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Cari judul konten..."
+                className="w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] py-2 pr-3 pl-9 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['all', 'published', 'draft', 'archived'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setStatusFilter(s)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                    statusFilter === s
+                      ? 'bg-[#0B1F2A] text-[#FBF9F5]'
+                      : 'border border-[#E7E2D8] bg-[#FBF9F5] text-[#57534E] hover:border-[#B89552]'
+                  }`}
+                >
+                  {s === 'all' ? 'Semua Status' : s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* TAB 1: ANALYTICS */}
         {activeTab === 'analytics' && <AdminAnalyticsPanel />}
 
-        {/* TAB 2: ACTIVITIES & PHOTO UPLOAD */}
+        {/* TAB 2: ACTIVITIES */}
         {activeTab === 'activities' && (
           <div className="grid gap-8 lg:grid-cols-12">
             <form
-              onSubmit={handleSaveActivity}
+              onSubmit={(e) => void handleSaveActivity(e)}
               className="space-y-4 rounded-xl border border-[#E7E2D8] bg-white p-6 lg:col-span-5"
             >
-              <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Tambah Kegiatan & Foto
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
+                  {editingActId ? 'Edit Kegiatan' : 'Tambah Kegiatan & Foto'}
+                </h2>
+                {editingActId && (
+                  <button
+                    type="button"
+                    onClick={resetActivityForm}
+                    className="text-xs font-semibold text-[#57534E] hover:text-[#0B1F2A]"
+                  >
+                    Batal Edit
+                  </button>
+                )}
+              </div>
 
               <div>
-                <label className="block text-xs font-semibold">Judul Kegiatan *</label>
+                <label className="block text-xs font-semibold">Judul Kegiatan (ID) *</label>
                 <input
                   required
                   value={actTitle}
                   onChange={(e) => setActTitle(e.target.value)}
                   placeholder="Contoh: Seminar Nasional Kebijakan Kesehatan 2026"
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">Title (English — Opsional)</label>
+                <input
+                  value={actTitleEn}
+                  onChange={(e) => setActTitleEn(e.target.value)}
+                  placeholder="Optional English title"
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -517,37 +807,59 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold">Deskripsi Kegiatan *</label>
+                <label className="block text-xs font-semibold">Deskripsi Kegiatan (ID) *</label>
                 <textarea
                   required
                   rows={3}
                   value={actDesc}
                   onChange={(e) => setActDesc(e.target.value)}
-                  placeholder="Ringkasan kegiatan, peran, dan dampaknya..."
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold">Status Singkat</label>
-                <input
-                  value={actStatus}
-                  onChange={(e) => setActStatus(e.target.value)}
+                <label className="block text-xs font-semibold">Description (EN — Opsional)</label>
+                <textarea
+                  rows={2}
+                  value={actDescEn}
+                  onChange={(e) => setActDescEn(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              {/* Photo Upload */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold">Catatan Status</label>
+                  <input
+                    value={actStatusNote}
+                    onChange={(e) => setActStatusNote(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Status Publikasi</label>
+                  <select
+                    value={actPublishStatus}
+                    onChange={(e) => setActPublishStatus(e.target.value as ContentStatus)}
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                  >
+                    <option value="published">Published (Tampil Publik)</option>
+                    <option value="draft">Draft (Tersembunyi)</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold">
-                  Upload Foto Kegiatan (JPG / PNG / WebP)
+                  Upload Foto Kegiatan ke D1 (JPG / PNG / WebP)
                 </label>
-                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-4 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
+                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-3.5 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <ImageIcon className="h-4 w-4 text-[#B89552]" />
                   <span>{uploadingPhoto ? 'Mengunggah foto...' : 'Pilih Foto Dokumentasi'}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handlePhotoUpload}
                     className="hidden"
                   />
@@ -557,7 +869,7 @@ export const AdminPortal: React.FC = () => {
                     <img
                       src={actPhotoUrl}
                       alt="Pratinjau foto kegiatan"
-                      className="h-36 w-full object-cover"
+                      className="h-32 w-full object-cover"
                     />
                   </div>
                 )}
@@ -573,82 +885,174 @@ export const AdminPortal: React.FC = () => {
                 Tampilkan di Sorotan Beranda (Home)
               </label>
 
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-sm font-semibold text-[#FBF9F5] hover:bg-[#133142]"
-              >
-                <Plus className="h-4 w-4 text-[#B89552]" />
-                Publikasikan Kegiatan
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-xs font-semibold text-[#FBF9F5] hover:bg-[#133142] disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4 text-[#B89552]" />
+                  {editingActId ? 'Simpan Perubahan' : 'Simpan & Publikasikan'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={(e) => void handleSaveActivity(e, 'draft')}
+                  className="rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-2.5 text-xs font-semibold text-[#57534E] hover:border-[#B89552] hover:text-[#0B1F2A]"
+                >
+                  Simpan Draft
+                </button>
+              </div>
             </form>
 
-            {/* Existing Activities List */}
-            <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-3.5 lg:col-span-7">
               <h3 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Daftar Kegiatan Aktif ({activities.length})
+                Daftar Kegiatan di D1 ({filteredActivities.length})
               </h3>
-              {activities.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start justify-between gap-4 rounded-xl border border-[#E7E2D8] bg-white p-5"
-                >
-                  <div className="flex gap-4">
-                    {item.photoUrl && (
-                      <img
-                        src={item.photoUrl}
-                        alt={item.title.id}
-                        className="h-16 w-20 shrink-0 rounded-lg border border-[#E7E2D8] object-cover"
-                      />
-                    )}
-                    <div>
-                      <span className="text-[11px] font-semibold text-[#B89552]">
-                        {item.category.id} · {item.period.id}
-                      </span>
-                      <h4 className="font-editorial text-lg font-semibold text-[#141413]">
-                        {item.title.id}
-                      </h4>
-                      <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">
-                        {item.description.id}
-                      </p>
+              {filteredActivities.map((item) => {
+                const st = item.status || 'published';
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-[#E7E2D8] bg-white p-5"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex gap-3.5">
+                        {item.photoUrl && (
+                          <img
+                            src={item.photoUrl}
+                            alt={item.title.id}
+                            className="h-16 w-20 shrink-0 rounded-lg border border-[#E7E2D8] object-cover"
+                          />
+                        )}
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[st].cls}`}
+                            >
+                              {STATUS_BADGE[st].label}
+                            </span>
+                            <span className="text-[11px] font-semibold text-[#B89552]">
+                              {item.category.id} · {item.period.id}
+                            </span>
+                          </div>
+                          <h4 className="font-editorial mt-1 text-lg font-semibold text-[#141413]">
+                            {item.title.id}
+                          </h4>
+                          <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">
+                            {item.description.id}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          title="Pratinjau"
+                          onClick={() =>
+                            setPreviewItem({
+                              title: item.title.id,
+                              meta: `${item.category.id} · ${item.period.id} · ${st}`,
+                              body: item.description.id,
+                            })
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#FBF9F5] hover:text-[#0B1F2A]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => startEditActivity(item)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#F6EFE2] hover:text-[#0B1F2A]"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title={st === 'published' ? 'Unpublish (Draft)' : 'Publish'}
+                          onClick={() =>
+                            void quickToggleStatus(
+                              'activity',
+                              item,
+                              st === 'published' ? 'draft' : 'published'
+                            )
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-amber-50 hover:text-amber-700"
+                        >
+                          {st === 'published' ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          title="Archive"
+                          onClick={() => void quickToggleStatus('activity', item, 'archived')}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-zinc-100"
+                        >
+                          <Archive className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus"
+                          onClick={() => void handleDelete('activity', item.id)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void removeActivity(item.id)}
-                    aria-label="Hapus kegiatan"
-                    className="rounded-lg p-2 text-[#57534E] hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* TAB 3: PUBLICATIONS & PDF UPLOAD */}
+        {/* TAB 3: PUBLICATIONS */}
         {activeTab === 'publications' && (
           <div className="grid gap-8 lg:grid-cols-12">
             <form
-              onSubmit={handleSavePublication}
+              onSubmit={(e) => void handleSavePublication(e)}
               className="space-y-4 rounded-xl border border-[#E7E2D8] bg-white p-6 lg:col-span-5"
             >
-              <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Upload Karya Ilmiah & PDF
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
+                  {editingPubId ? 'Edit Karya Ilmiah' : 'Upload Karya Ilmiah & PDF'}
+                </h2>
+                {editingPubId && (
+                  <button
+                    type="button"
+                    onClick={resetPubForm}
+                    className="text-xs font-semibold text-[#57534E] hover:text-[#0B1F2A]"
+                  >
+                    Batal Edit
+                  </button>
+                )}
+              </div>
 
               <div>
-                <label className="block text-xs font-semibold">Judul Karya Ilmiah *</label>
+                <label className="block text-xs font-semibold">Judul Karya Ilmiah (ID) *</label>
                 <input
                   required
                   value={pubTitle}
                   onChange={(e) => setPubTitle(e.target.value)}
-                  placeholder="Contoh: Penerapan Analisis Big Data Kesehatan Reproduksi"
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold">Title (English — Opsional)</label>
+                <input
+                  value={pubTitleEn}
+                  onChange={(e) => setPubTitleEn(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold">Kategori</label>
                   <select
@@ -656,11 +1060,11 @@ export const AdminPortal: React.FC = () => {
                     onChange={(e) =>
                       setPubCategory(e.target.value as Exclude<PublicationCategoryKey, 'all'>)
                     }
-                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
                   >
-                    <option value="journal">Jurnal / Makalah</option>
-                    <option value="book">Buku / Book Chapter</option>
-                    <option value="module">Modul / e-Book</option>
+                    <option value="journal">Jurnal</option>
+                    <option value="book">Buku</option>
+                    <option value="module">Modul</option>
                   </select>
                 </div>
                 <div>
@@ -669,18 +1073,29 @@ export const AdminPortal: React.FC = () => {
                     type="number"
                     value={pubYear}
                     onChange={(e) => setPubYear(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Status</label>
+                  <select
+                    value={pubPublishStatus}
+                    onChange={(e) => setPubPublishStatus(e.target.value as ContentStatus)}
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold">Jurnal / Penerbit / Institusi *</label>
+                <label className="block text-xs font-semibold">Jurnal / Penerbit *</label>
                 <input
                   required
                   value={pubPublisher}
                   onChange={(e) => setPubPublisher(e.target.value)}
-                  placeholder="Contoh: S2 Kesehatan Reproduksi Universitas Trisakti"
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -699,7 +1114,6 @@ export const AdminPortal: React.FC = () => {
                   <input
                     value={pubDoi}
                     onChange={(e) => setPubDoi(e.target.value)}
-                    placeholder="DOI / ISBN (opsional)"
                     className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -707,7 +1121,7 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Link ResearchGate / DOI (Opsional)
+                  Link ResearchGate / DOI (https://...)
                 </label>
                 <input
                   type="url"
@@ -719,13 +1133,22 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold">Abstrak Singkat *</label>
+                <label className="block text-xs font-semibold">Abstrak Singkat (ID) *</label>
                 <textarea
                   required
                   rows={3}
                   value={pubAbstract}
                   onChange={(e) => setPubAbstract(e.target.value)}
-                  placeholder="Ringkasan temuan atau isi karya ilmiah..."
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">Abstract (EN — Opsional)</label>
+                <textarea
+                  rows={2}
+                  value={pubAbstractEn}
+                  onChange={(e) => setPubAbstractEn(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -739,12 +1162,11 @@ export const AdminPortal: React.FC = () => {
                 />
               </div>
 
-              {/* PDF Upload */}
               <div>
                 <label className="block text-xs font-semibold">
-                  Upload File PDF (Maks. 1,4 MB di D1 Gratis — atau tempel link di atas)
+                  Upload File PDF ke D1 (Maks. 1,4 MB — atau tempel link di atas)
                 </label>
-                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-4 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
+                <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-3.5 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <FileUp className="h-4 w-4 text-[#B89552]" />
                   <span>
                     {uploadingPdf
@@ -772,66 +1194,154 @@ export const AdminPortal: React.FC = () => {
                 Tampilkan di Publikasi Terbaru Beranda
               </label>
 
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-sm font-semibold text-[#FBF9F5] hover:bg-[#133142]"
-              >
-                <Plus className="h-4 w-4 text-[#B89552]" />
-                Simpan & Publikasikan Karya
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-xs font-semibold text-[#FBF9F5] hover:bg-[#133142] disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4 text-[#B89552]" />
+                  {editingPubId ? 'Simpan Perubahan' : 'Simpan & Publikasikan'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={(e) => void handleSavePublication(e, 'draft')}
+                  className="rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-2.5 text-xs font-semibold text-[#57534E] hover:border-[#B89552] hover:text-[#0B1F2A]"
+                >
+                  Simpan Draft
+                </button>
+              </div>
             </form>
 
-            {/* Existing Publications */}
-            <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-3.5 lg:col-span-7">
               <h3 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Daftar Karya Ilmiah Terkurasi ({publications.length})
+                Daftar Karya Ilmiah di D1 ({filteredPublications.length})
               </h3>
-              {publications.map((pub) => (
-                <div
-                  key={pub.id}
-                  className="flex items-start justify-between gap-4 rounded-xl border border-[#E7E2D8] bg-white p-5"
-                >
-                  <div>
-                    <span className="text-[11px] font-semibold text-[#B89552]">
-                      {pub.categoryKey.toUpperCase()} · {pub.year} · {pub.fileSize}
-                    </span>
-                    <h4 className="font-editorial text-lg font-semibold text-[#141413]">
-                      {pub.title.id}
-                    </h4>
-                    <p className="mt-1 text-xs text-[#57534E]">{pub.publisher.id}</p>
+              {filteredPublications.map((pub) => {
+                const st = pub.status || 'published';
+                return (
+                  <div key={pub.id} className="rounded-xl border border-[#E7E2D8] bg-white p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[st].cls}`}
+                          >
+                            {STATUS_BADGE[st].label}
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#B89552]">
+                            {pub.categoryKey.toUpperCase()} · {pub.year} · {pub.fileSize}
+                          </span>
+                        </div>
+                        <h4 className="font-editorial mt-1 text-lg font-semibold text-[#141413]">
+                          {pub.title.id}
+                        </h4>
+                        <p className="mt-1 text-xs text-[#57534E]">{pub.publisher.id}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          title="Pratinjau"
+                          onClick={() =>
+                            setPreviewItem({
+                              title: pub.title.id,
+                              meta: `${pub.categoryKey.toUpperCase()} · ${pub.year} · ${st}`,
+                              body: pub.abstract.id,
+                            })
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#FBF9F5] hover:text-[#0B1F2A]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => startEditPublication(pub)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#F6EFE2] hover:text-[#0B1F2A]"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title={st === 'published' ? 'Unpublish (Draft)' : 'Publish'}
+                          onClick={() =>
+                            void quickToggleStatus(
+                              'publication',
+                              pub,
+                              st === 'published' ? 'draft' : 'published'
+                            )
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-amber-50 hover:text-amber-700"
+                        >
+                          {st === 'published' ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          title="Archive"
+                          onClick={() => void quickToggleStatus('publication', pub, 'archived')}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-zinc-100"
+                        >
+                          <Archive className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus"
+                          onClick={() => void handleDelete('publication', pub.id)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void removePublication(pub.id)}
-                    aria-label="Hapus publikasi"
-                    className="rounded-lg p-2 text-[#57534E] hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* TAB 4: OPINIONS & ESSAYS */}
+        {/* TAB 4: OPINIONS */}
         {activeTab === 'opinions' && (
           <div className="grid gap-8 lg:grid-cols-12">
             <form
-              onSubmit={handleSaveOpinion}
+              onSubmit={(e) => void handleSaveOpinion(e)}
               className="space-y-4 rounded-xl border border-[#E7E2D8] bg-white p-6 lg:col-span-5"
             >
-              <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Tulis Artikel Opini & Esai
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
+                  {editingOpId ? 'Edit Artikel Opini' : 'Tulis Artikel Opini & Esai'}
+                </h2>
+                {editingOpId && (
+                  <button
+                    type="button"
+                    onClick={resetOpForm}
+                    className="text-xs font-semibold text-[#57534E] hover:text-[#0B1F2A]"
+                  >
+                    Batal Edit
+                  </button>
+                )}
+              </div>
 
               <div>
-                <label className="block text-xs font-semibold">Judul Artikel *</label>
+                <label className="block text-xs font-semibold">Judul Artikel (ID) *</label>
                 <input
                   required
                   value={opTitle}
                   onChange={(e) => setOpTitle(e.target.value)}
-                  placeholder="Judul esai atau opini kebijakan..."
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">Title (English — Opsional)</label>
+                <input
+                  value={opTitleEn}
+                  onChange={(e) => setOpTitleEn(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -841,27 +1351,38 @@ export const AdminPortal: React.FC = () => {
                 <input
                   value={opSubtitle}
                   onChange={(e) => setOpSubtitle(e.target.value)}
-                  placeholder="Ringkasan satu kalimat di bawah judul..."
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="block text-xs font-semibold">Topik</label>
                   <input
                     value={opCategory}
                     onChange={(e) => setOpCategory(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold">Estimasi Baca</label>
+                  <label className="block text-xs font-semibold">Waktu Baca</label>
                   <input
                     value={opReadingTime}
                     onChange={(e) => setOpReadingTime(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Status</label>
+                  <select
+                    value={opPublishStatus}
+                    onChange={(e) => setOpPublishStatus(e.target.value as ContentStatus)}
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-2 text-xs focus:border-[#B89552] focus:bg-white focus:outline-none"
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </select>
                 </div>
               </div>
 
@@ -874,7 +1395,6 @@ export const AdminPortal: React.FC = () => {
                   rows={6}
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
-                  placeholder="Tuliskan gagasan lengkap Anda di sini..."
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -887,62 +1407,170 @@ export const AdminPortal: React.FC = () => {
                   rows={3}
                   value={opTakeaways}
                   onChange={(e) => setOpTakeaways(e.target.value)}
-                  placeholder="- Poin penting pertama&#10;- Poin penting kedua"
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
 
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-sm font-semibold text-[#FBF9F5] hover:bg-[#133142]"
-              >
-                <Plus className="h-4 w-4 text-[#B89552]" />
-                Terbitkan Artikel Opini
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0B1F2A] py-2.5 text-xs font-semibold text-[#FBF9F5] hover:bg-[#133142] disabled:opacity-60"
+                >
+                  <Plus className="h-4 w-4 text-[#B89552]" />
+                  {editingOpId ? 'Simpan Perubahan' : 'Terbitkan Artikel'}
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={(e) => void handleSaveOpinion(e, 'draft')}
+                  className="rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-2.5 text-xs font-semibold text-[#57534E] hover:border-[#B89552] hover:text-[#0B1F2A]"
+                >
+                  Simpan Draft
+                </button>
+              </div>
             </form>
 
-            {/* Existing Opinions */}
-            <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-3.5 lg:col-span-7">
               <h3 className="font-editorial text-2xl font-semibold text-[#0B1F2A]">
-                Daftar Artikel Opini ({opinions.length})
+                Daftar Artikel Opini di D1 ({filteredOpinions.length})
               </h3>
-              {opinions.map((op) => (
-                <div
-                  key={op.id}
-                  className="flex items-start justify-between gap-4 rounded-xl border border-[#E7E2D8] bg-white p-5"
-                >
-                  <div>
-                    <span className="text-[11px] font-semibold text-[#B89552]">
-                      {op.category.id} · {op.date.id} · {op.readingTime.id}
-                    </span>
-                    <h4 className="font-editorial text-lg font-semibold text-[#141413]">
-                      {op.title.id}
-                    </h4>
-                    <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">{op.excerpt.id}</p>
+              {filteredOpinions.map((op) => {
+                const st = op.status || 'published';
+                return (
+                  <div key={op.id} className="rounded-xl border border-[#E7E2D8] bg-white p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[st].cls}`}
+                          >
+                            {STATUS_BADGE[st].label}
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#B89552]">
+                            {op.category.id} · {op.date.id} · {op.readingTime.id}
+                          </span>
+                        </div>
+                        <h4 className="font-editorial mt-1 text-lg font-semibold text-[#141413]">
+                          {op.title.id}
+                        </h4>
+                        <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">{op.excerpt.id}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          title="Pratinjau"
+                          onClick={() =>
+                            setPreviewItem({
+                              title: op.title.id,
+                              meta: `${op.category.id} · ${op.date.id} · ${st}`,
+                              body: op.paragraphs.id.join('\n\n'),
+                            })
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#FBF9F5] hover:text-[#0B1F2A]"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Edit"
+                          onClick={() => startEditOpinion(op)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-[#F6EFE2] hover:text-[#0B1F2A]"
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title={st === 'published' ? 'Unpublish (Draft)' : 'Publish'}
+                          onClick={() =>
+                            void quickToggleStatus(
+                              'opinion',
+                              op,
+                              st === 'published' ? 'draft' : 'published'
+                            )
+                          }
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-amber-50 hover:text-amber-700"
+                        >
+                          {st === 'published' ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          title="Archive"
+                          onClick={() => void quickToggleStatus('opinion', op, 'archived')}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-zinc-100"
+                        >
+                          <Archive className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus"
+                          onClick={() => void handleDelete('opinion', op.id)}
+                          className="rounded-lg p-1.5 text-[#57534E] hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void removeOpinion(op.id)}
-                    aria-label="Hapus artikel"
-                    className="rounded-lg p-2 text-[#57534E] hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
       </div>
 
+      {/* Preview Modal */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F2A]/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E7E2D8] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#E7E2D8] pb-3">
+              <div>
+                <p className="text-[11px] font-semibold tracking-wider text-[#B89552] uppercase">
+                  {previewItem.meta}
+                </p>
+                <h3 className="font-editorial mt-1 text-2xl font-semibold text-[#0B1F2A]">
+                  {previewItem.title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewItem(null)}
+                className="rounded p-1 text-[#57534E] hover:bg-[#FBF9F5]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-[#141413]">
+              {previewItem.body}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Toast */}
       {toast && (
         <div
           role="status"
-          className="fixed right-5 bottom-5 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-[#B89552]/45 bg-white p-4 shadow-xl"
+          className={`fixed right-5 bottom-5 z-50 flex max-w-sm items-start gap-3 rounded-xl border bg-white p-4 shadow-xl ${
+            toast.type === 'error' ? 'border-red-300' : 'border-[#B89552]/45'
+          }`}
         >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
-          <p className="flex-1 text-xs leading-relaxed text-[#141413]">{toast}</p>
+          {toast.type === 'error' ? (
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+          ) : (
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+          )}
+          <p className="flex-1 text-xs leading-relaxed text-[#141413]">{toast.text}</p>
           <button
             type="button"
             onClick={() => setToast(null)}

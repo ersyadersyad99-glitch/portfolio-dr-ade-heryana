@@ -1,15 +1,22 @@
 export interface Env {
   ASSETS: Fetcher;
   DB?: D1Database;
-  MEDIA_BUCKET?: R2Bucket;
   ADMIN_EMAIL?: string;
+  ADMIN_PASSWORD_HASH?: string;
+  /** @deprecated Transitional fallback secret; migrate to ADMIN_PASSWORD_HASH */
   ADMIN_PASSWORD?: string;
   ADMIN_JWT_SECRET?: string;
 }
 
-const DEFAULT_ADMIN_EMAIL = 'heryana@esaunggul.ac.id';
-const DEFAULT_ADMIN_PASSWORD = 'AdeHeryana2026!';
-const DEFAULT_JWT_SECRET = 'ade-heryana-portfolio-dev-secret-change-in-cloudflare-env';
+const SESSION_COOKIE_NAME = 'admin_session';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const MAX_JSON_BODY_BYTES = 256 * 1024; // 256 KB
+const MAX_D1_MEDIA_BYTES = 1400 * 1024; // ~1.4 MB raw -> safely under D1 2 MB row limit
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
+const TRACK_MAX_REQUESTS = 60;
+const TRACK_WINDOW_MS = 60 * 1000;
 
 const OFFICIAL_SOCIAL_LINKS = [
   {
@@ -32,99 +39,138 @@ const OFFICIAL_SOCIAL_LINKS = [
   },
 ];
 
-function jsonResponse(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
+const APP_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://api.crossref.org https://api.web3forms.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join('; ');
+
+export function withSecurityHeaders(response: Response, isMedia = false): Response {
+  const headers = new Headers(response.headers);
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  headers.set('Content-Security-Policy', isMedia ? "default-src 'none'; sandbox" : APP_CSP);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
+}
+
+function jsonResponse(
+  data: unknown,
+  status = 200,
+  extraHeaders?: Record<string, string>
+): Response {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  };
+  return withSecurityHeaders(new Response(JSON.stringify(data), { status, headers }));
+}
+
+export function sanitizeFilename(raw: string): string {
+  const base = raw.split(/[/\\]/).pop() || 'file';
+  const cleaned = base
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^[._-]+/, '');
+  return (cleaned || 'file').slice(0, 120);
+}
+
+export function isSafeUrl(raw: unknown, allowEmpty = true): boolean {
+  if (raw === undefined || raw === null || raw === '') return allowEmpty;
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return allowEmpty;
+  if (trimmed.startsWith('/api/media/d1/') || trimmed.startsWith('/pdfs/')) {
+    return !trimmed.includes('..') && !/[\r\n]/.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function detectMagicMimeType(
+  bytes: Uint8Array
+): 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp' | null {
+  if (bytes.length < 12) return null;
+  if (
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  ) {
+    return 'application/pdf';
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
 }
 
 function base64UrlEncode(input: Uint8Array | string): string {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : input;
   let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
   }
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function base64UrlDecode(str: string): string {
+function base64UrlDecodeBytes(str: string): Uint8Array {
   const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
-  return new TextDecoder().decode(bytes);
+  return bytes;
 }
 
-async function signToken(payload: { email: string; exp: number }, secret: string): Promise<string> {
-  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const body = base64UrlEncode(JSON.stringify(payload));
-  const data = `${header}.${body}`;
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
-  return `${data}.${base64UrlEncode(new Uint8Array(sig))}`;
-}
-
-async function verifyToken(token: string, secret: string): Promise<{ email: string } | null> {
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [header, body, sig] = parts;
-  const data = `${header}.${body}`;
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const expectedSig = base64UrlEncode(
-    new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)))
-  );
-  if (expectedSig !== sig) return null;
-
-  try {
-    const parsed = JSON.parse(base64UrlDecode(body)) as { email?: string; exp?: number };
-    if (!parsed.email || !parsed.exp || Date.now() > parsed.exp) return null;
-    return { email: parsed.email };
-  } catch {
-    return null;
-  }
-}
-
-async function requireAdmin(request: Request, env: Env): Promise<{ email: string } | null> {
-  const auth = request.headers.get('Authorization') || '';
-  if (!auth.startsWith('Bearer ')) return null;
-  const token = auth.slice(7).trim();
-  const secret = env.ADMIN_JWT_SECRET || DEFAULT_JWT_SECRET;
-  return verifyToken(token, secret);
-}
-
-function safeParseArray(raw: unknown): string[] {
-  if (typeof raw !== 'string') return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+function base64UrlDecodeText(str: string): string {
+  return new TextDecoder().decode(base64UrlDecodeBytes(str));
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -145,20 +191,409 @@ function base64ToBytes(base64: string): Uint8Array {
   return bytes;
 }
 
-async function ensureMediaTable(db: D1Database): Promise<void> {
-  await db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS media_files (
-        id TEXT PRIMARY KEY,
-        folder TEXT NOT NULL DEFAULT 'uploads',
-        filename TEXT NOT NULL,
-        content_type TEXT NOT NULL,
-        size_bytes INTEGER NOT NULL DEFAULT 0,
-        data_base64 TEXT NOT NULL,
-        created_at TEXT NOT NULL DEFAULT (datetime('now'))
-      )`
+export function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+export async function hashPasswordPbkdf2(
+  password: string,
+  iterations = 100000
+): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits']
+  );
+  const derived = new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+      keyMaterial,
+      256
     )
-    .run();
+  );
+  return `pbkdf2_sha256$${iterations}$${bytesToBase64(salt)}$${bytesToBase64(derived)}`;
+}
+
+export async function verifyPasswordHash(password: string, storedHash: string): Promise<boolean> {
+  const parts = storedHash.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2_sha256') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 100000) return false;
+  try {
+    const salt = base64ToBytes(parts[2]);
+    const expected = base64ToBytes(parts[3]);
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(password),
+      'PBKDF2',
+      false,
+      ['deriveBits']
+    );
+    const derived = new Uint8Array(
+      await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+        keyMaterial,
+        expected.length * 8
+      )
+    );
+    return constantTimeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+async function constantTimeStringDigestEqual(a: string, b: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(a)),
+    crypto.subtle.digest('SHA-256', enc.encode(b)),
+  ]);
+  return constantTimeEqual(new Uint8Array(hashA), new Uint8Array(hashB));
+}
+
+async function hashIp(ip: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`ip:${ip}`));
+  return bytesToBase64(new Uint8Array(digest)).slice(0, 20);
+}
+
+export async function signJwt(
+  payload: { sub: string; jti: string; iat: number; exp: number },
+  secret: string
+): Promise<string> {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = base64UrlEncode(JSON.stringify(payload));
+  const data = `${header}.${body}`;
+
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  return `${data}.${base64UrlEncode(new Uint8Array(sig))}`;
+}
+
+export async function verifyJwt(
+  token: string,
+  secret: string
+): Promise<{ sub: string; jti: string; exp: number } | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [headerB64, bodyB64, sigB64] = parts;
+
+  try {
+    const header = JSON.parse(base64UrlDecodeText(headerB64)) as { alg?: string; typ?: string };
+    if (header.alg !== 'HS256' || header.typ !== 'JWT') return null;
+
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const sigBytes = base64UrlDecodeBytes(sigB64);
+    const dataBytes = new TextEncoder().encode(`${headerB64}.${bodyB64}`);
+    const valid = await crypto.subtle.verify('HMAC', key, sigBytes, dataBytes);
+    if (!valid) return null;
+
+    const payload = JSON.parse(base64UrlDecodeText(bodyB64)) as {
+      sub?: string;
+      jti?: string;
+      exp?: number;
+    };
+    if (!payload.sub || !payload.jti || !payload.exp || Date.now() > payload.exp) return null;
+    return { sub: payload.sub, jti: payload.jti, exp: payload.exp };
+  } catch {
+    return null;
+  }
+}
+
+function extractToken(request: Request): string | null {
+  const cookieHeader = request.headers.get('Cookie') || '';
+  for (const part of cookieHeader.split(';')) {
+    const [rawName, ...rest] = part.trim().split('=');
+    if (rawName === SESSION_COOKIE_NAME && rest.length > 0) {
+      return decodeURIComponent(rest.join('='));
+    }
+  }
+  const auth = request.headers.get('Authorization') || '';
+  if (auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim();
+  }
+  return null;
+}
+
+function buildSessionCookie(token: string, url: URL, maxAgeSeconds: number): string {
+  const isHttps = url.protocol === 'https:';
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'SameSite=Strict',
+    'Path=/',
+    `Max-Age=${maxAgeSeconds}`,
+  ];
+  if (isHttps) attrs.push('Secure');
+  return attrs.join('; ');
+}
+
+function isValidOrigin(request: Request, url: URL): boolean {
+  const origin = request.headers.get('Origin');
+  if (origin) return origin === url.origin;
+  const referer = request.headers.get('Referer');
+  if (referer) {
+    try {
+      return new URL(referer).origin === url.origin;
+    } catch {
+      return false;
+    }
+  }
+  const auth = request.headers.get('Authorization') || '';
+  return auth.startsWith('Bearer ');
+}
+
+async function logSecurityEvent(
+  env: Env,
+  entry: {
+    eventType: string;
+    actor: string;
+    ipHash: string;
+    path: string;
+    statusCode: number;
+    detail?: string;
+  }
+): Promise<void> {
+  console.info(
+    JSON.stringify({
+      level: 'SECURITY_AUDIT',
+      timestamp: new Date().toISOString(),
+      ...entry,
+    })
+  );
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare(
+      'INSERT INTO security_audit_logs (event_type, actor, ip_hash, path, status_code, detail) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+      .bind(
+        entry.eventType,
+        entry.actor.slice(0, 120),
+        entry.ipHash.slice(0, 64),
+        entry.path.slice(0, 120),
+        entry.statusCode,
+        (entry.detail || '').slice(0, 240)
+      )
+      .run();
+  } catch {
+    // Non-blocking audit write
+  }
+}
+
+async function checkRateLimit(
+  db: D1Database | undefined,
+  bucketKey: string,
+  maxRequests: number,
+  windowMs: number,
+  lockoutMs: number,
+  increment = true
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  if (!db) return { allowed: true, retryAfterSec: 0 };
+  const now = Date.now();
+  try {
+    const row = await db
+      .prepare('SELECT count, window_start, locked_until FROM rate_limits WHERE bucket_key = ?')
+      .bind(bucketKey)
+      .first();
+
+    const lockedUntil = Number(row?.locked_until || 0);
+    if (lockedUntil > now) {
+      return { allowed: false, retryAfterSec: Math.ceil((lockedUntil - now) / 1000) };
+    }
+
+    const windowStart = Number(row?.window_start || 0);
+    const inWindow = windowStart > 0 && now - windowStart < windowMs;
+    const currentCount = inWindow ? Number(row?.count || 0) : 0;
+
+    if (!increment) return { allowed: true, retryAfterSec: 0 };
+
+    const nextCount = currentCount + 1;
+    const nextWindowStart = inWindow ? windowStart : now;
+    const nextLockedUntil = nextCount >= maxRequests ? now + lockoutMs : 0;
+
+    await db
+      .prepare(
+        `INSERT INTO rate_limits (bucket_key, count, window_start, locked_until, updated_at)
+         VALUES (?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(bucket_key) DO UPDATE SET
+           count = excluded.count,
+           window_start = excluded.window_start,
+           locked_until = excluded.locked_until,
+           updated_at = datetime('now')`
+      )
+      .bind(bucketKey, nextCount, nextWindowStart, nextLockedUntil)
+      .run();
+
+    if (nextCount > maxRequests) {
+      return {
+        allowed: false,
+        retryAfterSec: Math.max(1, Math.ceil((nextLockedUntil - now) / 1000)),
+      };
+    }
+    return { allowed: true, retryAfterSec: 0 };
+  } catch {
+    return { allowed: true, retryAfterSec: 0 };
+  }
+}
+
+async function clearRateLimit(db: D1Database | undefined, bucketKey: string): Promise<void> {
+  if (!db) return;
+  try {
+    await db.prepare('DELETE FROM rate_limits WHERE bucket_key = ?').bind(bucketKey).run();
+  } catch {
+    // ignore
+  }
+}
+
+async function requireAdmin(
+  request: Request,
+  env: Env
+): Promise<{ email: string; jti: string } | null> {
+  const secret = env.ADMIN_JWT_SECRET;
+  if (!secret || secret.length < 32) return null;
+  const token = extractToken(request);
+  if (!token) return null;
+  const payload = await verifyJwt(token, secret);
+  if (!payload) return null;
+
+  if (env.DB) {
+    try {
+      const session = await env.DB.prepare(
+        'SELECT revoked, expires_at FROM admin_sessions WHERE jti = ?'
+      )
+        .bind(payload.jti)
+        .first();
+      if (!session || Number(session.revoked) === 1 || Number(session.expires_at) <= Date.now()) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return { email: payload.sub, jti: payload.jti };
+}
+
+async function readJsonBody(
+  request: Request,
+  maxBytes = MAX_JSON_BODY_BYTES
+): Promise<
+  { ok: true; data: Record<string, unknown> } | { ok: false; status: number; error: string }
+> {
+  const contentLength = Number(request.headers.get('Content-Length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false, status: 413, error: 'Payload melebihi batas ukuran maksimum.' };
+  }
+  try {
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).length > maxBytes) {
+      return { ok: false, status: 413, error: 'Payload melebihi batas ukuran maksimum.' };
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'Format JSON tidak valid.' };
+    }
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, status: 400, error: 'Format JSON tidak valid.' };
+  }
+}
+
+function strField(val: unknown, maxLen: number, fallback = ''): string {
+  if (typeof val !== 'string') return fallback;
+  return val.trim().slice(0, maxLen);
+}
+
+function localizedField(val: unknown, maxLen: number): { id: string; en: string } {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const obj = val as Record<string, unknown>;
+    const id = strField(obj.id, maxLen);
+    const en = strField(obj.en, maxLen) || id;
+    return { id, en };
+  }
+  const s = strField(val, maxLen);
+  return { id: s, en: s };
+}
+
+function strArrayField(val: unknown, maxItems = 30, maxLen = 2000): string[] {
+  if (!Array.isArray(val)) return [];
+  return val
+    .filter((v): v is string => typeof v === 'string')
+    .map((v) => v.trim().slice(0, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function normalizeStatus(val: unknown): 'draft' | 'published' | 'archived' {
+  if (val === 'draft' || val === 'archived') return val;
+  return 'published';
+}
+
+function extractD1MediaId(urlOrId: string): string {
+  if (!urlOrId) return '';
+  if (urlOrId.startsWith('/api/media/d1/')) {
+    return decodeURIComponent(urlOrId.replace('/api/media/d1/', '')).slice(0, 80);
+  }
+  return /^[a-zA-Z0-9_-]{4,80}$/.test(urlOrId) ? urlOrId : '';
+}
+
+async function cleanupOrphanedMedia(db: D1Database, mediaId: string): Promise<boolean> {
+  if (!mediaId) return false;
+  const mediaUrl = `/api/media/d1/${mediaId}`;
+  try {
+    const [pubRef, actRef] = await Promise.all([
+      db
+        .prepare('SELECT COUNT(*) as cnt FROM publications WHERE media_id = ? OR pdf_path = ?')
+        .bind(mediaId, mediaUrl)
+        .first(),
+      db
+        .prepare('SELECT COUNT(*) as cnt FROM activities WHERE media_id = ? OR photo_url = ?')
+        .bind(mediaId, mediaUrl)
+        .first(),
+    ]);
+    const totalRefs = Number(pubRef?.cnt || 0) + Number(actRef?.cnt || 0);
+    if (totalRefs === 0) {
+      await db.prepare('DELETE FROM media_files WHERE id = ?').bind(mediaId).run();
+      return true;
+    }
+  } catch {
+    // Non-destructive: skip cleanup if reference check fails
+  }
+  return false;
+}
+
+function safeParseArray(raw: unknown): string[] {
+  if (typeof raw !== 'string') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
 }
 
 function mapPublicationRow(row: Record<string, unknown>) {
@@ -177,9 +612,15 @@ function mapPublicationRow(row: Record<string, unknown>) {
     },
     pages: { id: String(row.pages_id || ''), en: String(row.pages_en || '') },
     fileSize: String(row.file_size || 'PDF'),
-    pdfPath: String(row.pdf_path || ''),
-    pdfFilename: String(row.pdf_filename || ''),
-    externalUrl: row.external_url ? String(row.external_url) : undefined,
+    pdfPath: isSafeUrl(row.pdf_path) ? String(row.pdf_path || '') : '',
+    pdfFilename: sanitizeFilename(String(row.pdf_filename || 'document.pdf')),
+    externalUrl:
+      row.external_url && isSafeUrl(row.external_url, false)
+        ? String(row.external_url)
+        : undefined,
+    mediaId: row.media_id ? String(row.media_id) : undefined,
+    status: normalizeStatus(row.status),
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
     featured: Boolean(row.featured),
     source: 'curated',
   };
@@ -205,6 +646,8 @@ function mapOpinionRow(row: Record<string, unknown>) {
       id: safeParseArray(row.takeaways_id_json),
       en: safeParseArray(row.takeaways_en_json),
     },
+    status: normalizeStatus(row.status),
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
   };
 }
 
@@ -217,8 +660,179 @@ function mapActivityRow(row: Record<string, unknown>) {
     partner: { id: String(row.partner_id || ''), en: String(row.partner_en || '') },
     description: { id: String(row.description_id || ''), en: String(row.description_en || '') },
     statusNote: { id: String(row.status_note_id || ''), en: String(row.status_note_en || '') },
-    photoUrl: row.photo_url ? String(row.photo_url) : undefined,
+    photoUrl: row.photo_url && isSafeUrl(row.photo_url, false) ? String(row.photo_url) : undefined,
+    mediaId: row.media_id ? String(row.media_id) : undefined,
+    status: normalizeStatus(row.status),
+    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
     featured: Boolean(row.featured),
+  };
+}
+
+function validateAndBindPublication(
+  p: Record<string, unknown>,
+  explicitId?: string
+):
+  | { ok: false; error: string }
+  | { ok: true; id: string; values: unknown[] } {
+  const title = localizedField(p.title, 300);
+  if (!title.id) return { ok: false, error: 'Judul publikasi wajib diisi.' };
+
+  const rawCat = strField(p.categoryKey, 16, 'journal');
+  const categoryKey = rawCat === 'book' || rawCat === 'module' ? rawCat : 'journal';
+  const year = Number(p.year);
+  if (!Number.isInteger(year) || year < 1950 || year > 2100) {
+    return { ok: false, error: 'Tahun publikasi tidak valid.' };
+  }
+
+  if (!isSafeUrl(p.pdfPath, true) || !isSafeUrl(p.externalUrl, true)) {
+    return {
+      ok: false,
+      error: 'URL tidak valid (hanya https://, http://, atau path media lokal).',
+    };
+  }
+
+  const id = explicitId || strField(p.id, 80) || `pub-${Date.now()}`;
+  const publisher = localizedField(p.publisher, 240);
+  const abstract = localizedField(p.abstract, 4000);
+  const pages = localizedField(p.pages, 80);
+  const kwObj = (p.keywords && typeof p.keywords === 'object' ? p.keywords : {}) as Record<
+    string,
+    unknown
+  >;
+  const kwId = strArrayField(kwObj.id, 15, 60);
+  const kwEn = strArrayField(kwObj.en, 15, 60);
+  const pdfPath = strField(p.pdfPath, 400);
+  const mediaId = strField(p.mediaId, 80) || extractD1MediaId(pdfPath);
+  const status = normalizeStatus(p.status);
+
+  return {
+    ok: true,
+    id,
+    values: [
+      id,
+      title.id,
+      title.en,
+      categoryKey,
+      year,
+      publisher.id || 'Publikasi Ilmiah',
+      publisher.en || publisher.id || 'Academic Publication',
+      strField(p.authors, 200, 'Dr. Ade Heryana, S.St, M.KM'),
+      strField(p.doiOrIsbn, 120),
+      abstract.id,
+      abstract.en,
+      JSON.stringify(kwId),
+      JSON.stringify(kwEn.length > 0 ? kwEn : kwId),
+      pages.id,
+      pages.en,
+      strField(p.fileSize, 32, 'PDF'),
+      pdfPath,
+      sanitizeFilename(strField(p.pdfFilename, 140, `${id}.pdf`)),
+      strField(p.externalUrl, 400),
+      p.featured ? 1 : 0,
+      status,
+      mediaId,
+    ],
+  };
+}
+
+function validateAndBindOpinion(
+  o: Record<string, unknown>,
+  explicitId?: string
+):
+  | { ok: false; error: string }
+  | { ok: true; id: string; values: unknown[] } {
+  const title = localizedField(o.title, 300);
+  if (!title.id) return { ok: false, error: 'Judul artikel wajib diisi.' };
+
+  const id = explicitId || strField(o.id, 80) || `op-${Date.now()}`;
+  const subtitle = localizedField(o.subtitle, 400);
+  const category = localizedField(o.category, 80);
+  const date = localizedField(o.date, 80);
+  const readingTime = localizedField(o.readingTime, 40);
+  const excerpt = localizedField(o.excerpt, 1000);
+  const paraObj = (o.paragraphs && typeof o.paragraphs === 'object' ? o.paragraphs : {}) as Record<
+    string,
+    unknown
+  >;
+  const takeObj = (o.keyTakeaways && typeof o.keyTakeaways === 'object'
+    ? o.keyTakeaways
+    : {}) as Record<string, unknown>;
+  const paraId = strArrayField(paraObj.id, 40, 4000);
+  const paraEn = strArrayField(paraObj.en, 40, 4000);
+  const takeId = strArrayField(takeObj.id, 15, 500);
+  const takeEn = strArrayField(takeObj.en, 15, 500);
+  const status = normalizeStatus(o.status);
+
+  return {
+    ok: true,
+    id,
+    values: [
+      id,
+      title.id,
+      title.en,
+      subtitle.id,
+      subtitle.en,
+      category.id || 'Kebijakan Kesehatan',
+      category.en || category.id || 'Health Policy',
+      date.id,
+      date.en,
+      readingTime.id || '5 menit baca',
+      readingTime.en || '5 min read',
+      excerpt.id,
+      excerpt.en,
+      JSON.stringify(paraId),
+      JSON.stringify(paraEn.length > 0 ? paraEn : paraId),
+      JSON.stringify(takeId),
+      JSON.stringify(takeEn.length > 0 ? takeEn : takeId),
+      status,
+    ],
+  };
+}
+
+function validateAndBindActivity(
+  a: Record<string, unknown>,
+  explicitId?: string
+):
+  | { ok: false; error: string }
+  | { ok: true; id: string; values: unknown[] } {
+  const title = localizedField(a.title, 300);
+  if (!title.id) return { ok: false, error: 'Judul kegiatan wajib diisi.' };
+  if (!isSafeUrl(a.photoUrl, true)) {
+    return { ok: false, error: 'URL foto kegiatan tidak valid.' };
+  }
+
+  const id = explicitId || strField(a.id, 80) || `act-${Date.now()}`;
+  const category = localizedField(a.category, 80);
+  const period = localizedField(a.period, 80);
+  const partner = localizedField(a.partner, 240);
+  const description = localizedField(a.description, 2000);
+  const statusNote = localizedField(a.statusNote, 160);
+  const photoUrl = strField(a.photoUrl, 400);
+  const mediaId = strField(a.mediaId, 80) || extractD1MediaId(photoUrl);
+  const status = normalizeStatus(a.status);
+
+  return {
+    ok: true,
+    id,
+    values: [
+      id,
+      title.id,
+      title.en,
+      category.id || 'Penelitian',
+      category.en || category.id || 'Research',
+      period.id || '2026',
+      period.en || period.id || '2026',
+      partner.id,
+      partner.en,
+      description.id,
+      description.en,
+      statusNote.id || 'Aktif',
+      statusNote.en || statusNote.id || 'Active',
+      photoUrl,
+      a.featured ? 1 : 0,
+      status,
+      mediaId,
+    ],
   };
 }
 
@@ -228,117 +842,231 @@ export default {
     const { pathname } = url;
 
     if (!pathname.startsWith('/api/')) {
-      return env.ASSETS.fetch(request);
+      const assetResponse = await env.ASSETS.fetch(request);
+      return withSecurityHeaders(assetResponse, false);
     }
 
-    // 1. Health check
-    if (pathname === '/api/health' && request.method === 'GET') {
-      return jsonResponse({
-        ok: true,
-        d1Connected: Boolean(env.DB),
-        r2Connected: Boolean(env.MEDIA_BUCKET),
-        timestamp: new Date().toISOString(),
-      });
-    }
+    const clientIp = request.headers.get('CF-Connecting-IP') || '127.0.0.1';
+    const ipHash = await hashIp(clientIp);
 
-    // 2. Serve uploaded media (PDFs & activity photos) from D1 or R2
-    if (pathname.startsWith('/api/media/') && request.method === 'GET') {
-      if (pathname.startsWith('/api/media/d1/')) {
-        if (!env.DB) return jsonResponse({ error: 'D1 database is not configured' }, 503);
+    try {
+      // 1. Minimal public health check
+      if (pathname === '/api/health' && request.method === 'GET') {
+        return jsonResponse({ ok: true });
+      }
+
+      // 2. Serve uploaded media strictly from Cloudflare D1 (NO R2)
+      if (pathname.startsWith('/api/media/d1/') && request.method === 'GET') {
+        if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
         const id = decodeURIComponent(pathname.replace('/api/media/d1/', ''));
-        try {
-          await ensureMediaTable(env.DB);
-          const row = await env.DB.prepare(
-            'SELECT filename, content_type, data_base64 FROM media_files WHERE id = ?'
-          )
-            .bind(id)
-            .first();
-          if (!row || typeof row.data_base64 !== 'string') {
-            return jsonResponse({ error: 'File not found' }, 404);
-          }
-          const bytes = base64ToBytes(row.data_base64);
-          return new Response(bytes, {
+        if (!/^[a-zA-Z0-9_-]{4,80}$/.test(id)) {
+          return jsonResponse({ error: 'Invalid media ID.' }, 400);
+        }
+        const row = await env.DB.prepare(
+          'SELECT filename, content_type, data_base64 FROM media_files WHERE id = ?'
+        )
+          .bind(id)
+          .first();
+        if (!row || typeof row.data_base64 !== 'string') {
+          return jsonResponse({ error: 'File tidak ditemukan.' }, 404);
+        }
+        const bytes = base64ToBytes(row.data_base64);
+        const verifiedMime = detectMagicMimeType(bytes);
+        if (!verifiedMime) {
+          return jsonResponse({ error: 'Format file tidak diizinkan.' }, 415);
+        }
+        const safeFile = sanitizeFilename(String(row.filename || 'file'));
+        const disposition = verifiedMime === 'application/pdf' ? 'attachment' : 'inline';
+        return withSecurityHeaders(
+          new Response(bytes, {
             headers: {
-              'Content-Type': String(row.content_type || 'application/octet-stream'),
-              'Content-Disposition': `inline; filename="${String(row.filename || 'file')}"`,
+              'Content-Type': verifiedMime,
+              'Content-Disposition': `${disposition}; filename="${safeFile}"`,
               'Cache-Control': 'public, max-age=31536000, immutable',
             },
+          }),
+          true
+        );
+      }
+
+      // 3. Hardened Admin Authentication
+      if (pathname === '/api/auth/login' && request.method === 'POST') {
+        const expectedEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase();
+        const secret = env.ADMIN_JWT_SECRET || '';
+        const hasPasswordSecret = Boolean(env.ADMIN_PASSWORD_HASH || env.ADMIN_PASSWORD);
+
+        if (!expectedEmail || !hasPasswordSecret || secret.length < 32) {
+          await logSecurityEvent(env, {
+            eventType: 'auth_misconfigured',
+            actor: 'system',
+            ipHash,
+            path: pathname,
+            statusCode: 503,
+            detail: 'Missing required Cloudflare auth secrets',
           });
-        } catch {
-          return jsonResponse({ error: 'Failed to load media from D1' }, 500);
+          return jsonResponse(
+            {
+              error:
+                'Autentikasi admin belum dikonfigurasi di Cloudflare Secrets (ADMIN_EMAIL, ADMIN_PASSWORD_HASH, ADMIN_JWT_SECRET).',
+            },
+            503
+          );
         }
-      }
 
-      if (!env.MEDIA_BUCKET) {
-        return jsonResponse({ error: 'R2 storage is not configured yet' }, 503);
-      }
-      const key = decodeURIComponent(pathname.replace('/api/media/', ''));
-      const object = await env.MEDIA_BUCKET.get(key);
-      if (!object) {
-        return jsonResponse({ error: 'File not found' }, 404);
-      }
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set('etag', object.httpEtag);
-      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-      return new Response(object.body, { headers });
-    }
+        const parsedBody = await readJsonBody(request, 8 * 1024);
+        if (!parsedBody.ok) {
+          return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+        }
 
-    // 3. Auth login
-    if (pathname === '/api/auth/login' && request.method === 'POST') {
-      try {
-        const body = (await request.json()) as { email?: string; password?: string };
-        const expectedEmail = (env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).toLowerCase();
-        const expectedPass = env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+        const email = strField(parsedBody.data.email, 160).toLowerCase();
+        const password = typeof parsedBody.data.password === 'string' ? parsedBody.data.password : '';
+        const bucketKey = `login:${ipHash}:${email || 'unknown'}`;
 
-        if (
-          (body.email || '').trim().toLowerCase() !== expectedEmail ||
-          (body.password || '') !== expectedPass
-        ) {
+        const lockCheck = await checkRateLimit(
+          env.DB,
+          bucketKey,
+          LOGIN_MAX_FAILURES,
+          LOGIN_WINDOW_MS,
+          LOGIN_LOCKOUT_MS,
+          false
+        );
+        if (!lockCheck.allowed) {
+          await logSecurityEvent(env, {
+            eventType: 'login_locked_out',
+            actor: email || 'unknown',
+            ipHash,
+            path: pathname,
+            statusCode: 429,
+          });
+          return jsonResponse(
+            { error: 'Terlalu banyak percobaan login. Coba lagi nanti.' },
+            429,
+            { 'Retry-After': String(lockCheck.retryAfterSec) }
+          );
+        }
+
+        const emailMatches = await constantTimeStringDigestEqual(email, expectedEmail);
+        let passwordMatches = false;
+        if (env.ADMIN_PASSWORD_HASH) {
+          passwordMatches = await verifyPasswordHash(password, env.ADMIN_PASSWORD_HASH);
+        } else if (env.ADMIN_PASSWORD) {
+          passwordMatches = await constantTimeStringDigestEqual(password, env.ADMIN_PASSWORD);
+        }
+
+        if (!emailMatches || !passwordMatches) {
+          const failResult = await checkRateLimit(
+            env.DB,
+            bucketKey,
+            LOGIN_MAX_FAILURES,
+            LOGIN_WINDOW_MS,
+            LOGIN_LOCKOUT_MS,
+            true
+          );
+          await logSecurityEvent(env, {
+            eventType: failResult.allowed ? 'login_failed' : 'login_lockout_triggered',
+            actor: email || 'unknown',
+            ipHash,
+            path: pathname,
+            statusCode: failResult.allowed ? 401 : 429,
+          });
+          if (!failResult.allowed) {
+            return jsonResponse(
+              { error: 'Terlalu banyak percobaan login gagal. Akun dikunci sementara.' },
+              429,
+              { 'Retry-After': String(failResult.retryAfterSec) }
+            );
+          }
           return jsonResponse({ error: 'Email atau password tidak sesuai.' }, 401);
         }
 
-        const secret = env.ADMIN_JWT_SECRET || DEFAULT_JWT_SECRET;
-        const exp = Date.now() + 7 * 24 * 60 * 60 * 1000;
-        const token = await signToken({ email: expectedEmail, exp }, secret);
+        await clearRateLimit(env.DB, bucketKey);
 
+        const now = Date.now();
+        const exp = now + SESSION_TTL_MS;
+        const jti = crypto.randomUUID();
+        const token = await signJwt({ sub: expectedEmail, jti, iat: now, exp }, secret);
+
+        if (env.DB) {
+          await env.DB.prepare(
+            'INSERT INTO admin_sessions (jti, email, expires_at, revoked, ip_hash, user_agent) VALUES (?, ?, ?, 0, ?, ?)'
+          )
+            .bind(
+              jti,
+              expectedEmail,
+              exp,
+              ipHash,
+              (request.headers.get('User-Agent') || '').slice(0, 180)
+            )
+            .run();
+        }
+
+        await logSecurityEvent(env, {
+          eventType: 'login_success',
+          actor: expectedEmail,
+          ipHash,
+          path: pathname,
+          statusCode: 200,
+          detail: env.ADMIN_PASSWORD_HASH ? 'pbkdf2' : 'legacy_env_secret_migrate_to_hash',
+        });
+
+        return jsonResponse(
+          {
+            user: { email: expectedEmail, role: 'admin' },
+            d1Connected: Boolean(env.DB),
+          },
+          200,
+          {
+            'Set-Cookie': buildSessionCookie(token, url, Math.floor(SESSION_TTL_MS / 1000)),
+          }
+        );
+      }
+
+      if (pathname === '/api/auth/logout' && request.method === 'POST') {
+        if (!isValidOrigin(request, url)) {
+          return jsonResponse({ error: 'Invalid request origin.' }, 403);
+        }
+        const admin = await requireAdmin(request, env);
+        if (admin && env.DB) {
+          await env.DB.prepare('UPDATE admin_sessions SET revoked = 1 WHERE jti = ?')
+            .bind(admin.jti)
+            .run();
+          await logSecurityEvent(env, {
+            eventType: 'logout',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+          });
+        }
+        return jsonResponse({ ok: true }, 200, {
+          'Set-Cookie': buildSessionCookie('', url, 0),
+        });
+      }
+
+      if (pathname === '/api/auth/me' && request.method === 'GET') {
+        const admin = await requireAdmin(request, env);
+        if (!admin) return jsonResponse({ error: 'Unauthorized' }, 401);
         return jsonResponse({
-          token,
-          user: { email: expectedEmail, role: 'admin' },
+          user: { email: admin.email, role: 'admin' },
           d1Connected: Boolean(env.DB),
-          r2Connected: Boolean(env.MEDIA_BUCKET),
-        });
-      } catch {
-        return jsonResponse({ error: 'Invalid JSON payload' }, 400);
-      }
-    }
-
-    if (pathname === '/api/auth/me' && request.method === 'GET') {
-      const admin = await requireAdmin(request, env);
-      if (!admin) return jsonResponse({ error: 'Unauthorized' }, 401);
-      return jsonResponse({
-        user: { email: admin.email, role: 'admin' },
-        d1Connected: Boolean(env.DB),
-        r2Connected: Boolean(env.MEDIA_BUCKET),
-      });
-    }
-
-    // 4. Public content endpoint for main website
-    if (pathname === '/api/content' && request.method === 'GET') {
-      if (!env.DB) {
-        return jsonResponse({
-          source: 'fallback',
-          publications: [],
-          opinions: [],
-          activities: [],
-          socialLinks: OFFICIAL_SOCIAL_LINKS,
         });
       }
-      try {
+
+      // 4. Public content endpoint — ONLY returns status = 'published' from D1
+      if (pathname === '/api/content' && request.method === 'GET') {
+        if (!env.DB) {
+          return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+        }
         const [pubs, ops, acts] = await Promise.all([
-          env.DB.prepare('SELECT * FROM publications ORDER BY year DESC, created_at DESC').all(),
-          env.DB.prepare('SELECT * FROM opinions ORDER BY created_at DESC').all(),
-          env.DB.prepare('SELECT * FROM activities ORDER BY created_at DESC').all(),
+          env.DB.prepare(
+            "SELECT * FROM publications WHERE status = 'published' ORDER BY year DESC, created_at DESC"
+          ).all(),
+          env.DB.prepare(
+            "SELECT * FROM opinions WHERE status = 'published' ORDER BY created_at DESC"
+          ).all(),
+          env.DB.prepare(
+            "SELECT * FROM activities WHERE status = 'published' ORDER BY featured DESC, created_at DESC"
+          ).all(),
         ]);
 
         return jsonResponse({
@@ -352,64 +1080,104 @@ export default {
           ),
           socialLinks: OFFICIAL_SOCIAL_LINKS,
         });
-      } catch {
-        return jsonResponse({
-          source: 'fallback',
-          publications: [],
-          opinions: [],
-          activities: [],
-          socialLinks: OFFICIAL_SOCIAL_LINKS,
-        });
       }
-    }
 
-    // 5. Public visitor & PDF download tracking beacon
-    if (pathname === '/api/analytics/track' && request.method === 'POST') {
-      if (!env.DB) return jsonResponse({ ok: true, persisted: false });
-      try {
-        const body = (await request.json()) as {
-          eventType?: string;
-          path?: string;
-          targetLabel?: string;
-          deviceType?: string;
-          referrer?: string;
-        };
+      // 5. Public visitor & PDF download tracking beacon
+      if (pathname === '/api/analytics/track' && request.method === 'POST') {
+        if (!env.DB) return jsonResponse({ ok: false, error: 'D1 unavailable' }, 503);
+        const limit = await checkRateLimit(
+          env.DB,
+          `track:${ipHash}`,
+          TRACK_MAX_REQUESTS,
+          TRACK_WINDOW_MS,
+          TRACK_WINDOW_MS,
+          true
+        );
+        if (!limit.allowed) {
+          return jsonResponse({ error: 'Rate limit exceeded.' }, 429, {
+            'Retry-After': String(limit.retryAfterSec),
+          });
+        }
+
+        const parsedBody = await readJsonBody(request, 4 * 1024);
+        if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+        const rawEvent = strField(parsedBody.data.eventType, 32, 'page_view');
+        const eventType = rawEvent === 'pdf_download' ? 'pdf_download' : 'page_view';
+        const rawDevice = strField(parsedBody.data.deviceType, 16, 'desktop');
+        const deviceType =
+          rawDevice === 'mobile' || rawDevice === 'tablet' ? rawDevice : 'desktop';
+        const rawPath = strField(parsedBody.data.path, 120, '/');
+        const safePath = rawPath.startsWith('/') ? rawPath : '/';
+        const targetLabel = strField(parsedBody.data.targetLabel, 180);
+        const referrer = strField(parsedBody.data.referrer, 180);
         const country =
           ((request as Request & { cf?: { country?: string } }).cf?.country as string) || 'ID';
+
         await env.DB.prepare(
           'INSERT INTO analytics_events (event_type, path, target_label, device_type, referrer, country) VALUES (?, ?, ?, ?, ?, ?)'
         )
-          .bind(
-            body.eventType || 'page_view',
-            (body.path || '/').slice(0, 120),
-            (body.targetLabel || '').slice(0, 180),
-            body.deviceType || 'desktop',
-            (body.referrer || '').slice(0, 180),
-            country
-          )
+          .bind(eventType, safePath, targetLabel, deviceType, referrer, country.slice(0, 8))
           .run();
+
         return jsonResponse({ ok: true, persisted: true });
-      } catch {
-        return jsonResponse({ ok: true, persisted: false });
       }
-    }
 
-    // === PROTECTED ADMIN ROUTES ===
-    if (pathname.startsWith('/api/admin/')) {
-      const admin = await requireAdmin(request, env);
-      if (!admin) return jsonResponse({ error: 'Unauthorized' }, 401);
-
-      // Admin Analytics Overview
-      if (pathname === '/api/admin/analytics' && request.method === 'GET') {
-        const daysParam = Number(url.searchParams.get('days') || '14');
-        const days = Math.min(90, Math.max(7, Number.isFinite(daysParam) ? daysParam : 14));
-
-        if (!env.DB) {
-          return jsonResponse({ source: 'demo', days, needsBinding: true });
+      // === PROTECTED ADMIN ROUTES ===
+      if (pathname.startsWith('/api/admin/')) {
+        if (request.method !== 'GET' && !isValidOrigin(request, url)) {
+          await logSecurityEvent(env, {
+            eventType: 'csrf_origin_rejected',
+            actor: 'anonymous',
+            ipHash,
+            path: pathname,
+            statusCode: 403,
+          });
+          return jsonResponse({ error: 'Invalid request origin.' }, 403);
         }
 
-        try {
+        const admin = await requireAdmin(request, env);
+        if (!admin) {
+          await logSecurityEvent(env, {
+            eventType: 'unauthorized_admin_access',
+            actor: 'anonymous',
+            ipHash,
+            path: pathname,
+            statusCode: 401,
+          });
+          return jsonResponse({ error: 'Unauthorized' }, 401);
+        }
+
+        // Admin Full Content List (includes draft, published, archived)
+        if (pathname === '/api/admin/content' && request.method === 'GET') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const [pubs, ops, acts] = await Promise.all([
+            env.DB.prepare('SELECT * FROM publications ORDER BY year DESC, created_at DESC').all(),
+            env.DB.prepare('SELECT * FROM opinions ORDER BY created_at DESC').all(),
+            env.DB.prepare('SELECT * FROM activities ORDER BY featured DESC, created_at DESC').all(),
+          ]);
+
+          return jsonResponse({
+            source: 'd1',
+            publications: (pubs.results || []).map((r) =>
+              mapPublicationRow(r as Record<string, unknown>)
+            ),
+            opinions: (ops.results || []).map((r) => mapOpinionRow(r as Record<string, unknown>)),
+            activities: (acts.results || []).map((r) =>
+              mapActivityRow(r as Record<string, unknown>)
+            ),
+          });
+        }
+
+        // Admin Analytics Overview (Strict D1-only — never fabricates demo metrics)
+        if (pathname === '/api/admin/analytics' && request.method === 'GET') {
+          if (!env.DB) {
+            return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          }
+          const daysParam = Number(url.searchParams.get('days') || '14');
+          const days = Math.min(90, Math.max(7, Number.isFinite(daysParam) ? daysParam : 14));
           const sinceExpr = `-${days} days`;
+
           const [summaryRes, dailyRes, pagesRes, devicesRes, downloadsRes] = await Promise.all([
             env.DB.prepare(
               `SELECT
@@ -470,249 +1238,384 @@ export default {
             devices: devicesRes.results || [],
             topDownloads: downloadsRes.results || [],
           });
-        } catch {
-          return jsonResponse({ source: 'demo', days, needsMigration: true });
-        }
-      }
-
-      // Upload PDF or Activity Photo (uses R2 if bound, otherwise stores directly in D1!)
-      if (pathname === '/api/admin/upload' && request.method === 'POST') {
-        if (!env.MEDIA_BUCKET && !env.DB) {
-          return jsonResponse(
-            { error: 'Cloudflare D1 (DB) belum di-bind di Worker Settings.' },
-            503
-          );
         }
 
-        const formData = await request.formData();
-        const file = formData.get('file');
-        const folder = String(formData.get('folder') || 'uploads').replace(/[^a-z0-9_-]/gi, '');
-
-        if (!(file instanceof File)) {
-          return jsonResponse({ error: 'File tidak ditemukan.' }, 400);
-        }
-
-        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-        const isImage = file.type.startsWith('image/');
-        if (!isPdf && !isImage) {
-          return jsonResponse(
-            { error: 'Hanya file PDF atau gambar (JPG/PNG/WebP) yang diizinkan.' },
-            400
-          );
-        }
-
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const contentType = file.type || (isPdf ? 'application/pdf' : 'image/jpeg');
-
-        if (env.MEDIA_BUCKET) {
-          const maxBytes = isPdf ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
-          if (file.size > maxBytes) {
-            return jsonResponse({ error: 'Ukuran file melebihi batas maksimum.' }, 400);
+        // D1-ONLY Upload Endpoint with Strict Magic-Byte Validation (NO R2)
+        if (pathname === '/api/admin/upload' && request.method === 'POST') {
+          if (!env.DB) {
+            return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
           }
-          const key = `${folder}/${Date.now()}_${safeName}`;
-          await env.MEDIA_BUCKET.put(key, await file.arrayBuffer(), {
-            httpMetadata: { contentType },
-          });
-          return jsonResponse({
-            ok: true,
-            key,
-            url: `/api/media/${key}`,
-            filename: safeName,
-            fileSize: formatFileSize(file.size),
-            storage: 'r2',
-          });
-        }
 
-        // D1-only storage path (100% free, no credit card / R2 needed)
-        const maxD1Bytes = 1400 * 1024; // ~1.4 MB raw -> safely under D1 2MB row limit
-        if (file.size > maxD1Bytes) {
-          return jsonResponse(
-            {
-              error:
-                'Untuk mode D1 gratis, ukuran file maksimal 1,4 MB. Kompres PDF atau tempel link Google Drive / ResearchGate.',
-            },
-            400
-          );
-        }
+          let formData: FormData;
+          try {
+            formData = await request.formData();
+          } catch {
+            return jsonResponse({ error: 'Multipart form data tidak valid.' }, 400);
+          }
 
-        const db = env.DB!;
-        await ensureMediaTable(db);
-        const id = `${folder}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const base64 = bytesToBase64(bytes);
+          const file = formData.get('file');
+          const rawFolder = String(formData.get('folder') || 'uploads');
+          const folder = rawFolder === 'pdfs' || rawFolder === 'activities' ? rawFolder : 'uploads';
 
-        await db
-          .prepare(
+          if (!(file instanceof File)) {
+            return jsonResponse({ error: 'File tidak ditemukan.' }, 400);
+          }
+
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const verifiedMime = detectMagicMimeType(bytes);
+          if (!verifiedMime) {
+            await logSecurityEvent(env, {
+              eventType: 'upload_rejected_invalid_type',
+              actor: admin.email,
+              ipHash,
+              path: pathname,
+              statusCode: 400,
+              detail: `Rejected mime=${file.type || 'unknown'}`,
+            });
+            return jsonResponse(
+              { error: 'Hanya file PDF, JPG, PNG, atau WebP asli yang diizinkan (SVG ditolak).' },
+              400
+            );
+          }
+
+          if (bytes.length > MAX_D1_MEDIA_BYTES) {
+            return jsonResponse(
+              {
+                error:
+                  'Ukuran file maksimal 1,4 MB untuk penyimpanan D1. Kompres PDF atau tempel link Google Drive / ResearchGate.',
+              },
+              413
+            );
+          }
+
+          const safeName = sanitizeFilename(file.name);
+          const id = `${folder}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+          const base64 = bytesToBase64(bytes);
+
+          await env.DB.prepare(
             'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
           )
-          .bind(id, folder, safeName, contentType, file.size, base64)
-          .run();
+            .bind(id, folder, safeName, verifiedMime, bytes.length, base64)
+            .run();
 
-        return jsonResponse({
-          ok: true,
-          key: id,
-          url: `/api/media/d1/${id}`,
-          filename: safeName,
-          fileSize: formatFileSize(file.size),
-          storage: 'd1',
-        });
-      }
+          await logSecurityEvent(env, {
+            eventType: 'media_uploaded',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: `d1:${folder}:${verifiedMime}`,
+          });
 
-      // CRUD: Publications
-      if (pathname === '/api/admin/publications' && request.method === 'POST') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const p = (await request.json()) as Record<string, unknown>;
-        const id = String(p.id || `pub-${Date.now()}`);
-        const title = p.title as { id: string; en: string };
-        const publisher = p.publisher as { id: string; en: string };
-        const abstract = p.abstract as { id: string; en: string };
-        const keywords = p.keywords as { id: string[]; en: string[] };
-        const pages = p.pages as { id: string; en: string };
+          return jsonResponse({
+            ok: true,
+            key: id,
+            mediaId: id,
+            url: `/api/media/d1/${id}`,
+            filename: safeName,
+            fileSize: formatFileSize(bytes.length),
+            storage: 'd1',
+          });
+        }
 
-        await env.DB.prepare(
-          `INSERT OR REPLACE INTO publications (
-            id, title_id, title_en, category_key, year, publisher_id, publisher_en,
-            authors, doi_or_isbn, abstract_id, abstract_en, keywords_id_json, keywords_en_json,
-            pages_id, pages_en, file_size, pdf_path, pdf_filename, external_url, featured
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-          .bind(
-            id,
-            title.id,
-            title.en || title.id,
-            String(p.categoryKey || 'journal'),
-            Number(p.year || new Date().getFullYear()),
-            publisher.id,
-            publisher.en || publisher.id,
-            String(p.authors || 'Dr. Ade Heryana, S.St, M.KM'),
-            String(p.doiOrIsbn || ''),
-            abstract.id || '',
-            abstract.en || abstract.id || '',
-            JSON.stringify(keywords?.id || []),
-            JSON.stringify(keywords?.en || keywords?.id || []),
-            pages?.id || '',
-            pages?.en || pages?.id || '',
-            String(p.fileSize || 'PDF'),
-            String(p.pdfPath || ''),
-            String(p.pdfFilename || `${id}.pdf`),
-            String(p.externalUrl || ''),
-            p.featured ? 1 : 0
+        // CRUD: Publications (POST create & PUT update & DELETE with orphan media cleanup)
+        if (pathname === '/api/admin/publications' && request.method === 'POST') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const validated = validateAndBindPublication(parsedBody.data);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
+
+          await env.DB.prepare(
+            `INSERT INTO publications (
+              id, title_id, title_en, category_key, year, publisher_id, publisher_en,
+              authors, doi_or_isbn, abstract_id, abstract_en, keywords_id_json, keywords_en_json,
+              pages_id, pages_en, file_size, pdf_path, pdf_filename, external_url, featured,
+              status, media_id, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
           )
-          .run();
+            .bind(...validated.values)
+            .run();
 
-        return jsonResponse({ ok: true, id });
-      }
+          await logSecurityEvent(env, {
+            eventType: 'publication_created',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 201,
+            detail: validated.id,
+          });
+          return jsonResponse({ ok: true, id: validated.id }, 201);
+        }
 
-      if (pathname.startsWith('/api/admin/publications/') && request.method === 'DELETE') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const id = decodeURIComponent(pathname.replace('/api/admin/publications/', ''));
-        await env.DB.prepare('DELETE FROM publications WHERE id = ?').bind(id).run();
-        return jsonResponse({ ok: true, id });
-      }
+        if (pathname.startsWith('/api/admin/publications/') && request.method === 'PUT') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/publications/', '')).slice(0, 80);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
 
-      // CRUD: Opinions
-      if (pathname === '/api/admin/opinions' && request.method === 'POST') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const o = (await request.json()) as Record<string, unknown>;
-        const id = String(o.id || `op-${Date.now()}`);
-        const title = o.title as { id: string; en: string };
-        const subtitle = o.subtitle as { id: string; en: string };
-        const category = o.category as { id: string; en: string };
-        const date = o.date as { id: string; en: string };
-        const readingTime = o.readingTime as { id: string; en: string };
-        const excerpt = o.excerpt as { id: string; en: string };
-        const paragraphs = o.paragraphs as { id: string[]; en: string[] };
-        const keyTakeaways = o.keyTakeaways as { id: string[]; en: string[] };
-
-        await env.DB.prepare(
-          `INSERT OR REPLACE INTO opinions (
-            id, title_id, title_en, subtitle_id, subtitle_en, category_id, category_en,
-            date_id, date_en, reading_time_id, reading_time_en, excerpt_id, excerpt_en,
-            paragraphs_id_json, paragraphs_en_json, takeaways_id_json, takeaways_en_json
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-          .bind(
-            id,
-            title.id,
-            title.en || title.id,
-            subtitle?.id || '',
-            subtitle?.en || subtitle?.id || '',
-            category?.id || 'Kebijakan Kesehatan',
-            category?.en || category?.id || 'Health Policy',
-            date?.id || '',
-            date?.en || date?.id || '',
-            readingTime?.id || '5 menit baca',
-            readingTime?.en || '5 min read',
-            excerpt?.id || '',
-            excerpt?.en || excerpt?.id || '',
-            JSON.stringify(paragraphs?.id || []),
-            JSON.stringify(paragraphs?.en || paragraphs?.id || []),
-            JSON.stringify(keyTakeaways?.id || []),
-            JSON.stringify(keyTakeaways?.en || keyTakeaways?.id || [])
+          const existing = await env.DB.prepare(
+            'SELECT media_id, pdf_path FROM publications WHERE id = ?'
           )
-          .run();
+            .bind(id)
+            .first();
+          const oldMediaId =
+            strField(existing?.media_id, 80) || extractD1MediaId(strField(existing?.pdf_path, 400));
 
-        return jsonResponse({ ok: true, id });
-      }
+          const validated = validateAndBindPublication(parsedBody.data, id);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
 
-      if (pathname.startsWith('/api/admin/opinions/') && request.method === 'DELETE') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const id = decodeURIComponent(pathname.replace('/api/admin/opinions/', ''));
-        await env.DB.prepare('DELETE FROM opinions WHERE id = ?').bind(id).run();
-        return jsonResponse({ ok: true, id });
-      }
-
-      // CRUD: Activities
-      if (pathname === '/api/admin/activities' && request.method === 'POST') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const a = (await request.json()) as Record<string, unknown>;
-        const id = String(a.id || `act-${Date.now()}`);
-        const title = a.title as { id: string; en: string };
-        const category = a.category as { id: string; en: string };
-        const period = a.period as { id: string; en: string };
-        const partner = a.partner as { id: string; en: string };
-        const description = a.description as { id: string; en: string };
-        const statusNote = a.statusNote as { id: string; en: string };
-
-        await env.DB.prepare(
-          `INSERT OR REPLACE INTO activities (
-            id, title_id, title_en, category_id, category_en, period_id, period_en,
-            partner_id, partner_en, description_id, description_en,
-            status_note_id, status_note_en, photo_url, featured
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        )
-          .bind(
-            id,
-            title.id,
-            title.en || title.id,
-            category?.id || 'Penelitian',
-            category?.en || category?.id || 'Research',
-            period?.id || '2026',
-            period?.en || period?.id || '2026',
-            partner?.id || '',
-            partner?.en || partner?.id || '',
-            description?.id || '',
-            description?.en || description?.id || '',
-            statusNote?.id || 'Aktif',
-            statusNote?.en || statusNote?.id || 'Active',
-            String(a.photoUrl || ''),
-            a.featured ? 1 : 0
+          const [, ...updateVals] = validated.values;
+          await env.DB.prepare(
+            `UPDATE publications SET
+              title_id = ?, title_en = ?, category_key = ?, year = ?, publisher_id = ?, publisher_en = ?,
+              authors = ?, doi_or_isbn = ?, abstract_id = ?, abstract_en = ?, keywords_id_json = ?, keywords_en_json = ?,
+              pages_id = ?, pages_en = ?, file_size = ?, pdf_path = ?, pdf_filename = ?, external_url = ?, featured = ?,
+              status = ?, media_id = ?, updated_at = datetime('now')
+             WHERE id = ?`
           )
-          .run();
+            .bind(...updateVals, id)
+            .run();
 
-        return jsonResponse({ ok: true, id });
-      }
+          const newMediaId = String(validated.values[21] || '');
+          if (oldMediaId && oldMediaId !== newMediaId) {
+            await cleanupOrphanedMedia(env.DB, oldMediaId);
+          }
 
-      if (pathname.startsWith('/api/admin/activities/') && request.method === 'DELETE') {
-        if (!env.DB) return jsonResponse({ error: 'D1 DB not configured' }, 503);
-        const id = decodeURIComponent(pathname.replace('/api/admin/activities/', ''));
-        await env.DB.prepare('DELETE FROM activities WHERE id = ?').bind(id).run();
-        return jsonResponse({ ok: true, id });
+          await logSecurityEvent(env, {
+            eventType: 'publication_updated',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        if (pathname.startsWith('/api/admin/publications/') && request.method === 'DELETE') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/publications/', '')).slice(0, 80);
+          const existing = await env.DB.prepare(
+            'SELECT media_id, pdf_path FROM publications WHERE id = ?'
+          )
+            .bind(id)
+            .first();
+          const oldMediaId =
+            strField(existing?.media_id, 80) || extractD1MediaId(strField(existing?.pdf_path, 400));
+
+          await env.DB.prepare('DELETE FROM publications WHERE id = ?').bind(id).run();
+          if (oldMediaId) {
+            await cleanupOrphanedMedia(env.DB, oldMediaId);
+          }
+
+          await logSecurityEvent(env, {
+            eventType: 'publication_deleted',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        // CRUD: Opinions (POST create & PUT update & DELETE)
+        if (pathname === '/api/admin/opinions' && request.method === 'POST') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const validated = validateAndBindOpinion(parsedBody.data);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
+
+          await env.DB.prepare(
+            `INSERT INTO opinions (
+              id, title_id, title_en, subtitle_id, subtitle_en, category_id, category_en,
+              date_id, date_en, reading_time_id, reading_time_en, excerpt_id, excerpt_en,
+              paragraphs_id_json, paragraphs_en_json, takeaways_id_json, takeaways_en_json,
+              status, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+          )
+            .bind(...validated.values)
+            .run();
+
+          await logSecurityEvent(env, {
+            eventType: 'opinion_created',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 201,
+            detail: validated.id,
+          });
+          return jsonResponse({ ok: true, id: validated.id }, 201);
+        }
+
+        if (pathname.startsWith('/api/admin/opinions/') && request.method === 'PUT') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/opinions/', '')).slice(0, 80);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const validated = validateAndBindOpinion(parsedBody.data, id);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
+
+          const [, ...updateVals] = validated.values;
+          await env.DB.prepare(
+            `UPDATE opinions SET
+              title_id = ?, title_en = ?, subtitle_id = ?, subtitle_en = ?, category_id = ?, category_en = ?,
+              date_id = ?, date_en = ?, reading_time_id = ?, reading_time_en = ?, excerpt_id = ?, excerpt_en = ?,
+              paragraphs_id_json = ?, paragraphs_en_json = ?, takeaways_id_json = ?, takeaways_en_json = ?,
+              status = ?, updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(...updateVals, id)
+            .run();
+
+          await logSecurityEvent(env, {
+            eventType: 'opinion_updated',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        if (pathname.startsWith('/api/admin/opinions/') && request.method === 'DELETE') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/opinions/', '')).slice(0, 80);
+          await env.DB.prepare('DELETE FROM opinions WHERE id = ?').bind(id).run();
+          await logSecurityEvent(env, {
+            eventType: 'opinion_deleted',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        // CRUD: Activities (POST create & PUT update & DELETE with orphan media cleanup)
+        if (pathname === '/api/admin/activities' && request.method === 'POST') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const validated = validateAndBindActivity(parsedBody.data);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
+
+          await env.DB.prepare(
+            `INSERT INTO activities (
+              id, title_id, title_en, category_id, category_en, period_id, period_en,
+              partner_id, partner_en, description_id, description_en,
+              status_note_id, status_note_en, photo_url, featured, status, media_id, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+          )
+            .bind(...validated.values)
+            .run();
+
+          await logSecurityEvent(env, {
+            eventType: 'activity_created',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 201,
+            detail: validated.id,
+          });
+          return jsonResponse({ ok: true, id: validated.id }, 201);
+        }
+
+        if (pathname.startsWith('/api/admin/activities/') && request.method === 'PUT') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/activities/', '')).slice(0, 80);
+          const parsedBody = await readJsonBody(request);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const existing = await env.DB.prepare(
+            'SELECT media_id, photo_url FROM activities WHERE id = ?'
+          )
+            .bind(id)
+            .first();
+          const oldMediaId =
+            strField(existing?.media_id, 80) ||
+            extractD1MediaId(strField(existing?.photo_url, 400));
+
+          const validated = validateAndBindActivity(parsedBody.data, id);
+          if (!validated.ok) return jsonResponse({ error: validated.error }, 400);
+
+          const [, ...updateVals] = validated.values;
+          await env.DB.prepare(
+            `UPDATE activities SET
+              title_id = ?, title_en = ?, category_id = ?, category_en = ?, period_id = ?, period_en = ?,
+              partner_id = ?, partner_en = ?, description_id = ?, description_en = ?,
+              status_note_id = ?, status_note_en = ?, photo_url = ?, featured = ?,
+              status = ?, media_id = ?, updated_at = datetime('now')
+             WHERE id = ?`
+          )
+            .bind(...updateVals, id)
+            .run();
+
+          const newMediaId = String(validated.values[16] || '');
+          if (oldMediaId && oldMediaId !== newMediaId) {
+            await cleanupOrphanedMedia(env.DB, oldMediaId);
+          }
+
+          await logSecurityEvent(env, {
+            eventType: 'activity_updated',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        if (pathname.startsWith('/api/admin/activities/') && request.method === 'DELETE') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const id = decodeURIComponent(pathname.replace('/api/admin/activities/', '')).slice(0, 80);
+          const existing = await env.DB.prepare(
+            'SELECT media_id, photo_url FROM activities WHERE id = ?'
+          )
+            .bind(id)
+            .first();
+          const oldMediaId =
+            strField(existing?.media_id, 80) ||
+            extractD1MediaId(strField(existing?.photo_url, 400));
+
+          await env.DB.prepare('DELETE FROM activities WHERE id = ?').bind(id).run();
+          if (oldMediaId) {
+            await cleanupOrphanedMedia(env.DB, oldMediaId);
+          }
+
+          await logSecurityEvent(env, {
+            eventType: 'activity_deleted',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+            detail: id,
+          });
+          return jsonResponse({ ok: true, id });
+        }
+
+        return jsonResponse({ error: 'Not Found' }, 404);
       }
 
       return jsonResponse({ error: 'Not Found' }, 404);
+    } catch {
+      await logSecurityEvent(env, {
+        eventType: 'internal_error',
+        actor: 'system',
+        ipHash,
+        path: pathname,
+        statusCode: 500,
+      });
+      return jsonResponse({ error: 'Terjadi kesalahan internal pada server.' }, 500);
     }
-
-    return jsonResponse({ error: 'Not Found' }, 404);
   },
 };

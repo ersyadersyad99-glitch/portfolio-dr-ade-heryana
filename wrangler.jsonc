@@ -7,21 +7,36 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
+  },
+  // Default deployment target (currently serving staging: adeheryana.vardh.web.id)
+  // Strictly bound to staging D1 so default CI deploys NEVER touch production D1.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ade-heryana-db-staging",
+      "database_id": "afaebf9e-e003-48d0-9e49-ea268428f695"
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "portfolio-dr-ade-heryana-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ade-heryana-db-staging",
+          "database_id": "afaebf9e-e003-48d0-9e49-ea268428f695"
+        }
+      ]
+    },
+    "production": {
+      "name": "portfolio-dr-ade-heryana-prod",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "ade-heryana-db",
+          "database_id": "bab457a4-b5ed-490f-a1b6-fe29d77001cf"
+        }
+      ]
+    }
   }
-  // =========================================================================
-  // CLOUDFLARE D1 & R2 BINDINGS (Uncomment after creating D1 & R2 in Dashboard)
-  // =========================================================================
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "ade-heryana-db",
-  //     "database_id": "PASTE_YOUR_D1_DATABASE_ID_HERE"
-  //   }
-  // ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA_BUCKET",
-  //     "bucket_name": "ade-heryana-media"
-  //   }
-  // ]
 }

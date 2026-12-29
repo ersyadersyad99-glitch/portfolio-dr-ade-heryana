@@ -8,7 +8,7 @@ import {
 } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { LanguageProvider } from './context/LanguageContext';
-import { ContentProvider } from './context/ContentContext';
+import { ContentProvider, useContent } from './context/ContentContext';
 import { trackVisitorEvent } from './services/cmsApi';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -23,10 +23,14 @@ import { LUXURY_EASE, ScrollProgressBar } from './components/MotionPrimitives';
 
 const RouteEffects: React.FC = () => {
   const { pathname } = useLocation();
+  const { refreshContent } = useContent();
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     trackVisitorEvent('page_view', pathname);
-  }, [pathname]);
+    if (!pathname.startsWith('/admin')) {
+      void refreshContent();
+    }
+  }, [pathname, refreshContent]);
   return null;
 };
 

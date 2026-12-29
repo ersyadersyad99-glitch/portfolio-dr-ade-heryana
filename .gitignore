@@ -6,6 +6,9 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 
+# Local D1 database backups (never commit SQL dumps)
+backups/
+
 # Environment variables
 .env
 .env.local

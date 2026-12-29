@@ -7,6 +7,8 @@ export interface Localized<T = string> {
 
 export type PublicationCategoryKey = 'all' | 'journal' | 'book' | 'module';
 
+export type ContentStatus = 'draft' | 'published' | 'archived';
+
 export interface AcademicLink {
   label: string;
   handle: Localized<string>;
@@ -105,6 +107,9 @@ export interface PublicationItem {
   pdfPath: string;
   pdfFilename: string;
   externalUrl?: string;
+  mediaId?: string;
+  status?: ContentStatus;
+  updatedAt?: string;
   source?: 'curated' | 'crossref';
   citationCount?: number;
   featured?: boolean;
@@ -120,6 +125,8 @@ export interface OpinionArticle {
   excerpt: Localized<string>;
   paragraphs: Localized<string[]>;
   keyTakeaways: Localized<string[]>;
+  status?: ContentStatus;
+  updatedAt?: string;
 }
 
 export interface OngoingActivity {
@@ -131,6 +138,9 @@ export interface OngoingActivity {
   description: Localized<string>;
   statusNote: Localized<string>;
   photoUrl?: string;
+  mediaId?: string;
+  status?: ContentStatus;
+  updatedAt?: string;
   featured?: boolean;
 }
 

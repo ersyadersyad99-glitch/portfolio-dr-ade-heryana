@@ -5,70 +5,23 @@ import {
   PublicationItem,
 } from '../types/portfolio';
 
-const TOKEN_KEY = 'ade-heryana-admin-token';
-const LOCAL_CMS_KEY = 'ade-heryana-local-cms-v1';
-
 export interface AdminSession {
-  token: string;
   email: string;
   d1Connected: boolean;
-  r2Connected: boolean;
 }
 
 export interface CmsContentPayload {
-  source: 'd1' | 'fallback';
+  source: 'd1';
   publications: PublicationItem[];
   opinions: OpinionArticle[];
   activities: OngoingActivity[];
 }
 
-export function getStoredToken(): string | null {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setStoredToken(token: string | null): void {
-  try {
-    if (token) window.localStorage.setItem(TOKEN_KEY, token);
-    else window.localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-export function getLocalCmsOverrides(): {
-  publications: PublicationItem[];
-  opinions: OpinionArticle[];
-  activities: OngoingActivity[];
-} {
-  try {
-    const raw = window.localStorage.getItem(LOCAL_CMS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        publications: Array.isArray(parsed.publications) ? parsed.publications : [],
-        opinions: Array.isArray(parsed.opinions) ? parsed.opinions : [],
-        activities: Array.isArray(parsed.activities) ? parsed.activities : [],
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return { publications: [], opinions: [], activities: [] };
-}
-
-export function saveLocalCmsOverrides(data: {
-  publications: PublicationItem[];
-  opinions: OpinionArticle[];
-  activities: OngoingActivity[];
-}): void {
-  try {
-    window.localStorage.setItem(LOCAL_CMS_KEY, JSON.stringify(data));
-  } catch {
-    // ignore
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
   }
 }
 
@@ -99,182 +52,136 @@ export function trackVisitorEvent(
       keepalive: true,
     });
   } catch {
-    // Silent fail on static local dev
+    // Non-blocking visitor beacon
   }
 }
 
-export async function fetchLiveContent(): Promise<CmsContentPayload | null> {
-  try {
-    const res = await fetch('/api/content', { headers: { Accept: 'application/json' } });
-    if (!res.ok) return null;
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) return null;
-    return (await res.json()) as CmsContentPayload;
-  } catch {
-    return null;
+export async function fetchPublicContent(): Promise<CmsContentPayload> {
+  const res = await fetch('/api/content', {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(res.status || 503, 'API konten tidak tersedia.');
   }
+  const data = (await res.json()) as CmsContentPayload & { error?: string };
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error || 'Gagal memuat konten dari D1.');
+  }
+  return data;
+}
+
+export async function fetchAdminContent(): Promise<CmsContentPayload> {
+  const res = await fetch('/api/admin/content', {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(res.status || 503, 'API admin tidak tersedia.');
+  }
+  const data = (await res.json()) as CmsContentPayload & { error?: string };
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      res.status === 401
+        ? 'Sesi admin berakhir. Silakan login ulang.'
+        : data.error || 'Gagal memuat data admin dari D1.'
+    );
+  }
+  return data;
 }
 
 export async function adminLogin(email: string, password: string): Promise<AdminSession> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(503, 'Server autentikasi tidak tersedia.');
+  }
+
+  const data = (await res.json()) as {
+    user?: { email: string };
+    d1Connected?: boolean;
+    error?: string;
+  };
+
+  if (!res.ok || !data.user?.email) {
+    throw new ApiError(res.status, data.error || 'Email atau password tidak sesuai.');
+  }
+
+  return {
+    email: data.user.email,
+    d1Connected: Boolean(data.d1Connected),
+  };
+}
+
+export async function adminLogout(): Promise<void> {
   try {
-    const res = await fetch('/api/auth/login', {
+    await fetch('/api/auth/logout', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      credentials: 'same-origin',
     });
-
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const data = (await res.json()) as {
-        token?: string;
-        user?: { email: string };
-        d1Connected?: boolean;
-        r2Connected?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.token) {
-        throw new Error(data.error || 'Login gagal.');
-      }
-      setStoredToken(data.token);
-      return {
-        token: data.token,
-        email: data.user?.email || email,
-        d1Connected: Boolean(data.d1Connected),
-        r2Connected: Boolean(data.r2Connected),
-      };
-    }
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('Email atau password')) {
-      throw err;
-    }
+  } catch {
+    // ignore network errors on logout
   }
-
-  // Graceful local dev fallback (when running `vite dev` without wrangler)
-  if (
-    email.trim().toLowerCase() === 'heryana@esaunggul.ac.id' &&
-    password === 'AdeHeryana2026!'
-  ) {
-    const demoToken = 'local-preview-token';
-    setStoredToken(demoToken);
-    return {
-      token: demoToken,
-      email: 'heryana@esaunggul.ac.id',
-      d1Connected: false,
-      r2Connected: false,
-    };
-  }
-
-  throw new Error('Email atau password tidak sesuai.');
 }
 
 export async function verifyAdminSession(): Promise<AdminSession | null> {
-  const token = getStoredToken();
-  if (!token) return null;
-
-  if (token === 'local-preview-token') {
-    return {
-      token,
-      email: 'heryana@esaunggul.ac.id',
-      d1Connected: false,
-      r2Connected: false,
-    };
-  }
-
   try {
     const res = await fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
+      cache: 'no-store',
     });
-    if (!res.ok) {
-      setStoredToken(null);
-      return null;
-    }
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
     const data = (await res.json()) as {
-      user: { email: string };
-      d1Connected: boolean;
-      r2Connected: boolean;
+      user?: { email: string };
+      d1Connected?: boolean;
     };
+    if (!data.user?.email) return null;
     return {
-      token,
       email: data.user.email,
       d1Connected: Boolean(data.d1Connected),
-      r2Connected: Boolean(data.r2Connected),
     };
   } catch {
     return null;
   }
 }
 
-export function buildDemoAnalytics(days: number): AnalyticsOverview {
-  const dailyTrend: { day: string; views: number; downloads: number }[] = [];
-  const now = new Date();
-  let totalViews = 0;
-  let totalDownloads = 0;
-  let viewsLast7Days = 0;
-
-  for (let i = days - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    const label = d.toISOString().slice(5, 10);
-    const views = 28 + ((i * 13) % 34) + (i < 5 ? 14 : 0);
-    const downloads = 4 + ((i * 7) % 11);
-    totalViews += views;
-    totalDownloads += downloads;
-    if (i < 7) viewsLast7Days += views;
-    dailyTrend.push({ day: label, views, downloads });
-  }
-
-  return {
-    source: 'demo',
-    days,
-    summary: {
-      totalViews,
-      viewsLast7Days,
-      totalDownloads,
-      avgDailyViews: Math.round((totalViews / days) * 10) / 10,
-    },
-    dailyTrend,
-    topPages: [
-      { path: '/ (Beranda)', views: Math.round(totalViews * 0.42) },
-      { path: '/karya (Publikasi)', views: Math.round(totalViews * 0.29) },
-      { path: '/profil (Profil & CV)', views: Math.round(totalViews * 0.19) },
-      { path: '/kontak (Kegiatan)', views: Math.round(totalViews * 0.1) },
-    ],
-    devices: [
-      { device: 'Desktop', count: Math.round(totalViews * 0.56) },
-      { device: 'Mobile', count: Math.round(totalViews * 0.38) },
-      { device: 'Tablet', count: Math.round(totalViews * 0.06) },
-    ],
-    topDownloads: [
-      { title: 'Metodologi Penelitian Kesehatan Masyarakat (e-Book)', downloads: 42 },
-      { title: 'Future Jakarta: AI and Innovative Policy (3rd Ed)', downloads: 29 },
-      { title: 'BPA Free: Perisai Keluarga dari Bahan Kimia Berbahaya', downloads: 21 },
-      { title: 'Kebijakan Penanggulangan Wabah PMK & Rabies', downloads: 16 },
-    ],
-  };
-}
-
 export async function fetchAdminAnalytics(days = 14): Promise<AnalyticsOverview> {
-  const token = getStoredToken();
-  if (!token || token === 'local-preview-token') {
-    return buildDemoAnalytics(days);
+  const res = await fetch(`/api/admin/analytics?days=${days}`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(res.status || 503, 'Layanan analitik D1 tidak tersedia.');
   }
-  try {
-    const res = await fetch(`/api/admin/analytics?days=${days}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) return buildDemoAnalytics(days);
-    const data = (await res.json()) as AnalyticsOverview & { needsBinding?: boolean };
-    if (data.source === 'demo' || data.needsBinding || !data.summary) {
-      return buildDemoAnalytics(days);
-    }
-    return data;
-  } catch {
-    return buildDemoAnalytics(days);
+  const data = (await res.json()) as AnalyticsOverview & { error?: string };
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      res.status === 401
+        ? 'Sesi admin berakhir. Silakan login ulang.'
+        : data.error || 'Gagal memuat data analitik dari Cloudflare D1.'
+    );
   }
+  return data;
 }
 
 async function compressImageForD1(file: File): Promise<File> {
-  if (!file.type.startsWith('image/') || file.size <= 350 * 1024) return file;
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.size <= 350 * 1024) {
+    return file;
+  }
   try {
     const imgUrl = URL.createObjectURL(file);
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -313,102 +220,107 @@ export async function uploadMediaFile(
   folder: 'pdfs' | 'activities'
 ): Promise<{
   url: string;
+  mediaId: string;
   filename: string;
   fileSize: string;
-  storage?: 'd1' | 'r2';
-  isLocalPreview?: boolean;
+  storage: 'd1';
 }> {
+  if (rawFile.type === 'image/svg+xml' || rawFile.name.toLowerCase().endsWith('.svg')) {
+    throw new ApiError(
+      400,
+      'File SVG tidak diizinkan demi keamanan. Gunakan JPG, PNG, WebP, atau PDF.'
+    );
+  }
+
   const file = rawFile.type.startsWith('image/') ? await compressImageForD1(rawFile) : rawFile;
-  const token = getStoredToken();
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('folder', folder);
 
-  if (token && token !== 'local-preview-token') {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('folder', folder);
+  const res = await fetch('/api/admin/upload', {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: formData,
+  });
 
-    const res = await fetch('/api/admin/upload', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: formData,
-    });
-
-    const contentType = res.headers.get('content-type') || '';
-    if (res.ok && contentType.includes('application/json')) {
-      const data = (await res.json()) as {
-        url: string;
-        filename: string;
-        fileSize: string;
-        storage?: 'd1' | 'r2';
-      };
-      return data;
-    }
-
-    if (contentType.includes('application/json')) {
-      const errData = (await res.json()) as { error?: string };
-      if (res.status === 400 && errData.error) {
-        throw new Error(errData.error);
-      }
-    }
+  const contentType = res.headers.get('content-type') || '';
+  if (res.ok && contentType.includes('application/json')) {
+    return (await res.json()) as {
+      url: string;
+      mediaId: string;
+      filename: string;
+      fileSize: string;
+      storage: 'd1';
+    };
   }
 
-  // Graceful local preview (Data URL for images, Object URL for PDFs) when D1 isn't bound yet
-  const sizeLabel =
-    file.size < 1024 * 1024
-      ? `${Math.max(1, Math.round(file.size / 1024))} KB`
-      : `${(file.size / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-
-  if (file.type.startsWith('image/')) {
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Gagal membaca gambar'));
-      reader.readAsDataURL(file);
-    });
-    return { url: dataUrl, filename: file.name, fileSize: sizeLabel, isLocalPreview: true };
+  if (contentType.includes('application/json')) {
+    const errData = (await res.json()) as { error?: string };
+    throw new ApiError(
+      res.status,
+      res.status === 401
+        ? 'Sesi admin berakhir (401). Silakan login ulang.'
+        : res.status === 503
+          ? 'Database D1 belum tersedia (503). Upload dibatalkan.'
+          : errData.error || 'Gagal mengunggah file ke D1.'
+    );
   }
 
-  return {
-    url: URL.createObjectURL(file),
-    filename: file.name,
-    fileSize: sizeLabel,
-    isLocalPreview: true,
-  };
+  throw new ApiError(res.status || 503, 'Endpoint upload D1 tidak tersedia.');
 }
 
-export async function apiSaveItem(
+async function handleMutationResponse(res: Response): Promise<{ ok: true; id: string }> {
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? ((await res.json()) as { ok?: boolean; id?: string; error?: string })
+    : {};
+
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new ApiError(401, 'Autentikasi gagal atau sesi berakhir (401). Silakan login ulang.');
+    }
+    if (res.status === 503) {
+      throw new ApiError(503, 'Database D1 tidak tersedia (503). Perubahan tidak disimpan.');
+    }
+    throw new ApiError(res.status, data.error || `Gagal menyimpan ke D1 (HTTP ${res.status}).`);
+  }
+  return { ok: true, id: data.id || '' };
+}
+
+export async function apiCreateItem(
   resource: 'publications' | 'opinions' | 'activities',
   payload: unknown
-): Promise<boolean> {
-  const token = getStoredToken();
-  if (!token || token === 'local-preview-token') return false;
-  try {
-    const res = await fetch(`/api/admin/${resource}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+): Promise<{ ok: true; id: string }> {
+  const res = await fetch(`/api/admin/${resource}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleMutationResponse(res);
+}
+
+export async function apiUpdateItem(
+  resource: 'publications' | 'opinions' | 'activities',
+  id: string,
+  payload: unknown
+): Promise<{ ok: true; id: string }> {
+  const res = await fetch(`/api/admin/${resource}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return handleMutationResponse(res);
 }
 
 export async function apiDeleteItem(
   resource: 'publications' | 'opinions' | 'activities',
   id: string
-): Promise<boolean> {
-  const token = getStoredToken();
-  if (!token || token === 'local-preview-token') return false;
-  try {
-    const res = await fetch(`/api/admin/${resource}/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
+): Promise<{ ok: true; id: string }> {
+  const res = await fetch(`/api/admin/${resource}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+  });
+  return handleMutationResponse(res);
 }
