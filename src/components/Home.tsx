@@ -74,6 +74,7 @@ export const Home: React.FC = () => {
       if (idx === 3) {
         return {
           ...stat,
+          value: metrics.researchGate.publicationsLabel || stat.value,
           href: metrics.researchGate.url,
         };
       }

@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Archive,
   ArrowLeft,
+  Award,
   BarChart3,
   BookOpen,
   Calendar,
@@ -40,8 +41,9 @@ import {
   PublicationItem,
 } from '../../types/portfolio';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
+import { AdminMetricsPanel } from './AdminMetricsPanel';
 
-type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions';
+type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions' | 'metrics';
 type StatusFilter = 'all' | ContentStatus;
 
 const STATUS_BADGE: Record<ContentStatus, { label: string; cls: string }> = {
@@ -615,6 +617,11 @@ export const AdminPortal: React.FC = () => {
       icon: <Feather className="h-4 w-4" />,
       count: adminOpinions.length,
     },
+    {
+      id: 'metrics',
+      label: 'Metrik Akademik',
+      icon: <Award className="h-4 w-4" />,
+    },
   ];
 
   return (
@@ -728,6 +735,10 @@ export const AdminPortal: React.FC = () => {
 
         {/* TAB 1: ANALYTICS */}
         {activeTab === 'analytics' && <AdminAnalyticsPanel />}
+
+        {activeTab === 'metrics' && (
+          <AdminMetricsPanel onNotify={notify} onAuthExpired={handleApiError} />
+        )}
 
         {/* TAB 2: ACTIVITIES */}
         {activeTab === 'activities' && (

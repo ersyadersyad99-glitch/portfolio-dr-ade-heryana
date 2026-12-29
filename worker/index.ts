@@ -855,35 +855,86 @@ export default {
         return jsonResponse({ ok: true });
       }
 
-      // 1b. Live Academic Metrics (Google Scholar + SINTA auto-sync, 6h cache, safe fallback)
+      // 1b. Live Academic Metrics (D1 site_settings + Google Scholar & SINTA auto-sync)
       if (pathname === '/api/metrics/academic' && request.method === 'GET') {
         const scholarUrl = 'https://scholar.google.co.id/citations?user=hZlegOEAAAAJ&hl=en';
         const sintaUrl = 'https://sinta.kemdiktisaintek.go.id/authors/profile/6007426';
         const researchGateUrl = 'https://www.researchgate.net/profile/Ade-Heryana';
 
-        const fetchHeaders = {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-          'Accept-Language': 'en-US,en;q=0.9',
-        };
-
         const scholar = {
           citations: 2416,
           hIndex: 19,
           i10Index: 45,
+          autoSync: true,
           live: false,
           url: scholarUrl,
         };
         const sinta = {
           overall: '1.090',
           threeYear: '308',
+          autoSync: true,
           live: false,
           url: sintaUrl,
         };
         const researchGate = {
           score: '5.294',
+          citations: 794,
+          hIndex: 13,
+          publicationsLabel: '230+',
           live: false,
           url: researchGateUrl,
+        };
+
+        // Load saved admin overrides/settings from D1 site_settings if available
+        if (env.DB) {
+          try {
+            const row = await env.DB.prepare(
+              "SELECT value_json FROM site_settings WHERE key = 'academic_metrics'"
+            ).first();
+            if (row && typeof row.value_json === 'string') {
+              const saved = JSON.parse(row.value_json) as Record<string, Record<string, unknown>>;
+              if (saved.scholar) {
+                if (Number.isInteger(Number(saved.scholar.citations)))
+                  scholar.citations = Number(saved.scholar.citations);
+                if (Number.isInteger(Number(saved.scholar.hIndex)))
+                  scholar.hIndex = Number(saved.scholar.hIndex);
+                if (Number.isInteger(Number(saved.scholar.i10Index)))
+                  scholar.i10Index = Number(saved.scholar.i10Index);
+                if (typeof saved.scholar.autoSync === 'boolean')
+                  scholar.autoSync = saved.scholar.autoSync;
+              }
+              if (saved.sinta) {
+                if (typeof saved.sinta.overall === 'string' && saved.sinta.overall.trim())
+                  sinta.overall = saved.sinta.overall.trim();
+                if (typeof saved.sinta.threeYear === 'string' && saved.sinta.threeYear.trim())
+                  sinta.threeYear = saved.sinta.threeYear.trim();
+                if (typeof saved.sinta.autoSync === 'boolean')
+                  sinta.autoSync = saved.sinta.autoSync;
+              }
+              if (saved.researchGate) {
+                if (typeof saved.researchGate.score === 'string' && saved.researchGate.score.trim())
+                  researchGate.score = saved.researchGate.score.trim();
+                if (Number.isInteger(Number(saved.researchGate.citations)))
+                  researchGate.citations = Number(saved.researchGate.citations);
+                if (Number.isInteger(Number(saved.researchGate.hIndex)))
+                  researchGate.hIndex = Number(saved.researchGate.hIndex);
+                if (
+                  typeof saved.researchGate.publicationsLabel === 'string' &&
+                  saved.researchGate.publicationsLabel.trim()
+                ) {
+                  researchGate.publicationsLabel = saved.researchGate.publicationsLabel.trim();
+                }
+              }
+            }
+          } catch {
+            // Gracefully fall back if site_settings migration 0004 has not been applied yet
+          }
+        }
+
+        const fetchHeaders = {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
         };
 
         const fetchWithTimeout = async (targetUrl: string): Promise<string | null> => {
@@ -904,8 +955,8 @@ export default {
         };
 
         const [scholarHtml, sintaHtml] = await Promise.all([
-          fetchWithTimeout(scholarUrl),
-          fetchWithTimeout(sintaUrl),
+          scholar.autoSync ? fetchWithTimeout(scholarUrl) : Promise.resolve(null),
+          sinta.autoSync ? fetchWithTimeout(sintaUrl) : Promise.resolve(null),
         ]);
 
         if (scholarHtml) {
@@ -933,16 +984,12 @@ export default {
           }
         }
 
-        return jsonResponse(
-          {
-            scholar,
-            sinta,
-            researchGate,
-            updatedAt: new Date().toISOString(),
-          },
-          200,
-          { 'Cache-Control': 'public, max-age=21600, s-maxage=21600' }
-        );
+        return jsonResponse({
+          scholar,
+          sinta,
+          researchGate,
+          updatedAt: new Date().toISOString(),
+        });
       }
 
       // 2. Serve uploaded media strictly from Cloudflare D1 (NO R2)
@@ -1257,6 +1304,117 @@ export default {
               mapActivityRow(r as Record<string, unknown>)
             ),
           });
+        }
+
+        // Admin Academic Metrics Settings (GET & PUT stored in D1 site_settings)
+        if (pathname === '/api/admin/metrics' && request.method === 'GET') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const defaults = {
+            scholar: { citations: 2416, hIndex: 19, i10Index: 45, autoSync: true },
+            sinta: { overall: '1.090', threeYear: '308', autoSync: true },
+            researchGate: {
+              score: '5.294',
+              citations: 794,
+              hIndex: 13,
+              publicationsLabel: '230+',
+            },
+          };
+          try {
+            const row = await env.DB.prepare(
+              "SELECT value_json FROM site_settings WHERE key = 'academic_metrics'"
+            ).first();
+            if (row && typeof row.value_json === 'string') {
+              const parsed = JSON.parse(row.value_json) as Record<string, unknown>;
+              return jsonResponse({ ...defaults, ...parsed });
+            }
+          } catch {
+            // Return defaults if migration 0004 not yet executed
+          }
+          return jsonResponse(defaults);
+        }
+
+        if (pathname === '/api/admin/metrics' && request.method === 'PUT') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const parsedBody = await readJsonBody(request, 16 * 1024);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const body = parsedBody.data as Record<string, Record<string, unknown>>;
+          const sc = body.scholar || {};
+          const si = body.sinta || {};
+          const rg = body.researchGate || {};
+
+          const scCitations = Number(sc.citations);
+          const scH = Number(sc.hIndex);
+          const scI10 = Number(sc.i10Index);
+          const rgCitations = Number(rg.citations);
+          const rgH = Number(rg.hIndex);
+
+          if (
+            !Number.isInteger(scCitations) ||
+            scCitations < 0 ||
+            scCitations > 1000000 ||
+            !Number.isInteger(scH) ||
+            scH < 0 ||
+            scH > 1000 ||
+            !Number.isInteger(scI10) ||
+            scI10 < 0 ||
+            scI10 > 10000 ||
+            !Number.isInteger(rgCitations) ||
+            rgCitations < 0 ||
+            rgCitations > 1000000 ||
+            !Number.isInteger(rgH) ||
+            rgH < 0 ||
+            rgH > 1000
+          ) {
+            return jsonResponse({ error: 'Angka metrik akademik tidak valid.' }, 400);
+          }
+
+          const sanitizedPayload = {
+            scholar: {
+              citations: scCitations,
+              hIndex: scH,
+              i10Index: scI10,
+              autoSync: Boolean(sc.autoSync),
+            },
+            sinta: {
+              overall: strField(si.overall, 20, '1.090'),
+              threeYear: strField(si.threeYear, 20, '308'),
+              autoSync: Boolean(si.autoSync),
+            },
+            researchGate: {
+              score: strField(rg.score, 20, '5.294'),
+              citations: rgCitations,
+              hIndex: rgH,
+              publicationsLabel: strField(rg.publicationsLabel, 20, '230+'),
+            },
+          };
+
+          try {
+            await env.DB.prepare(
+              `INSERT INTO site_settings (key, value_json, updated_at)
+               VALUES ('academic_metrics', ?, datetime('now'))
+               ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = datetime('now')`
+            )
+              .bind(JSON.stringify(sanitizedPayload))
+              .run();
+          } catch {
+            return jsonResponse(
+              {
+                error:
+                  'Tabel site_settings belum tersedia. Jalankan migrasi 0004_site_metrics.sql terlebih dahulu.',
+              },
+              503
+            );
+          }
+
+          await logSecurityEvent(env, {
+            eventType: 'metrics_updated',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+          });
+          return jsonResponse({ ok: true });
         }
 
         // Admin Analytics Overview (Strict D1-only — never fabricates demo metrics)
