@@ -20,6 +20,7 @@ import {
   formatIndonesianNumber,
 } from '../services/metricsApi';
 import { SEO } from './SEO';
+import { ActivityProgressBadge } from './ActivityProgressBadge';
 import {
   InteractiveHeading,
   InteractivePortraitCard,
@@ -340,13 +341,7 @@ export const Home: React.FC = () => {
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
                     {t(activity.category)}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B89552] opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-700" />
-                    </span>
-                    {t(UI_TRANSLATIONS.home.ongoingBadge)}
-                  </span>
+                  <ActivityProgressBadge status={activity.progressStatus} variant="inline" />
                 </div>
 
                 <h3 className="font-editorial mt-5 text-2xl leading-snug font-semibold text-[#141413]">

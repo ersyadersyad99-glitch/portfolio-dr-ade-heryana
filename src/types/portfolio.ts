@@ -9,6 +9,8 @@ export type PublicationCategoryKey = 'all' | 'journal' | 'book' | 'module';
 
 export type ContentStatus = 'draft' | 'published' | 'archived';
 
+export type ActivityProgressStatus = 'ongoing' | 'pending' | 'finished';
+
 export interface AcademicLink {
   label: string;
   handle: Localized<string>;
@@ -140,6 +142,7 @@ export interface OngoingActivity {
   photoUrl?: string;
   mediaId?: string;
   status?: ContentStatus;
+  progressStatus?: ActivityProgressStatus;
   updatedAt?: string;
   featured?: boolean;
 }

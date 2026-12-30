@@ -248,10 +248,11 @@ function createCmsMockDb(): { db: D1Database; state: CmsMockState } {
         featured: args[14],
         status: args[15],
         media_id: args[16],
+        progress_status: args[17],
         updated_at: new Date().toISOString(),
       });
     } else if (sql.includes('UPDATE activities SET')) {
-      const id = String(args[16]);
+      const id = String(args[17]);
       const existing = state.activities.get(id) ?? { id };
       state.activities.set(id, {
         ...existing,
@@ -272,6 +273,7 @@ function createCmsMockDb(): { db: D1Database; state: CmsMockState } {
         featured: args[13],
         status: args[14],
         media_id: args[15],
+        progress_status: args[16],
         updated_at: new Date().toISOString(),
       });
     } else if (sql.includes('DELETE FROM activities WHERE id = ?')) {

@@ -207,10 +207,11 @@ function createE2eMockDb() {
         featured: args[14],
         status: args[15],
         media_id: args[16],
+        progress_status: args[17],
         updated_at: new Date().toISOString(),
       });
     } else if (sql.includes('UPDATE activities SET')) {
-      const id = String(args[16]);
+      const id = String(args[17]);
       activities.set(id, {
         ...(activities.get(id) ?? { id }),
         id,
@@ -230,6 +231,7 @@ function createE2eMockDb() {
         featured: args[13],
         status: args[14],
         media_id: args[15],
+        progress_status: args[16],
         updated_at: new Date().toISOString(),
       });
     } else if (sql.includes('DELETE FROM activities WHERE id = ?')) {
@@ -389,5 +391,38 @@ describe('Phase 4 Pre-Production End-to-End CMS Validation', () => {
     const analyticsJson = (await analyticsRes.json()) as { source: string; summary: { totalViews: number } };
     expect(analyticsJson.source).toBe('d1');
     expect(analyticsJson.summary.totalViews).toBe(1);
+
+    // 6. Activity progressStatus (ongoing / pending / finished) orthogonal to visibility (published / draft / archived)
+    await worker.fetch(
+      new Request(`${ORIGIN}/api/admin/activities`, {
+        method: 'POST',
+        headers: { Cookie: cookie, Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'act-fin',
+          title: { id: 'Riset Selesai 2026' },
+          status: 'published',
+          progressStatus: 'finished',
+        }),
+      }),
+      env
+    );
+    await worker.fetch(
+      new Request(`${ORIGIN}/api/admin/activities`, {
+        method: 'POST',
+        headers: { Cookie: cookie, Origin: ORIGIN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'act-pend-hidden',
+          title: { id: 'Riset Pending Rahasia' },
+          status: 'draft',
+          progressStatus: 'pending',
+        }),
+      }),
+      env
+    );
+    const pubActs = (await (await worker.fetch(new Request(`${ORIGIN}/api/content`), env)).json()) as {
+      activities: { id: string; progressStatus: string }[];
+    };
+    expect(pubActs.activities.map((a) => a.id)).toEqual(['act-fin']);
+    expect(pubActs.activities[0].progressStatus).toBe('finished');
   });
 });

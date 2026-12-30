@@ -20,6 +20,7 @@ import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { SEO } from './SEO';
+import { ActivityProgressBadge } from './ActivityProgressBadge';
 import { InteractiveHeading, LUXURY_EASE, Reveal } from './MotionPrimitives';
 
 interface FormState {
@@ -187,13 +188,7 @@ export const ActivitiesContact: React.FC = () => {
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
                     {t(activity.category)}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B89552] opacity-80" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-700" />
-                    </span>
-                    {t(UI_TRANSLATIONS.home.ongoingBadge)}
-                  </span>
+                  <ActivityProgressBadge status={activity.progressStatus} variant="pill" />
                 </div>
 
                 <h2 className="font-editorial mt-4 text-2xl leading-snug font-semibold text-[#141413]">

@@ -548,6 +548,11 @@ function normalizeStatus(val: unknown): 'draft' | 'published' | 'archived' {
   return 'published';
 }
 
+function normalizeProgressStatus(val: unknown): 'ongoing' | 'pending' | 'finished' {
+  if (val === 'pending' || val === 'finished') return val;
+  return 'ongoing';
+}
+
 function extractD1MediaId(urlOrId: string): string {
   if (!urlOrId) return '';
   if (urlOrId.startsWith('/api/media/d1/')) {
@@ -663,6 +668,7 @@ function mapActivityRow(row: Record<string, unknown>) {
     photoUrl: row.photo_url && isSafeUrl(row.photo_url, false) ? String(row.photo_url) : undefined,
     mediaId: row.media_id ? String(row.media_id) : undefined,
     status: normalizeStatus(row.status),
+    progressStatus: normalizeProgressStatus(row.progress_status),
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,
     featured: Boolean(row.featured),
   };
@@ -810,6 +816,7 @@ function validateAndBindActivity(
   const photoUrl = strField(a.photoUrl, 400);
   const mediaId = strField(a.mediaId, 80) || extractD1MediaId(photoUrl);
   const status = normalizeStatus(a.status);
+  const progressStatus = normalizeProgressStatus(a.progressStatus);
 
   return {
     ok: true,
@@ -832,6 +839,7 @@ function validateAndBindActivity(
       a.featured ? 1 : 0,
       status,
       mediaId,
+      progressStatus,
     ],
   };
 }
@@ -1926,8 +1934,8 @@ export default {
             `INSERT INTO activities (
               id, title_id, title_en, category_id, category_en, period_id, period_en,
               partner_id, partner_en, description_id, description_en,
-              status_note_id, status_note_en, photo_url, featured, status, media_id, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+              status_note_id, status_note_en, photo_url, featured, status, media_id, progress_status, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
           )
             .bind(...validated.values)
             .run();
@@ -1967,7 +1975,7 @@ export default {
               title_id = ?, title_en = ?, category_id = ?, category_en = ?, period_id = ?, period_en = ?,
               partner_id = ?, partner_en = ?, description_id = ?, description_en = ?,
               status_note_id = ?, status_note_en = ?, photo_url = ?, featured = ?,
-              status = ?, media_id = ?, updated_at = datetime('now')
+              status = ?, media_id = ?, progress_status = ?, updated_at = datetime('now')
              WHERE id = ?`
           )
             .bind(...updateVals, id)

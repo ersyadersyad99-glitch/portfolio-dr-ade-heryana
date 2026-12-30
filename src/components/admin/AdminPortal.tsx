@@ -34,6 +34,7 @@ import {
   verifyAdminSession,
 } from '../../services/cmsApi';
 import {
+  ActivityProgressStatus,
   ContentStatus,
   OngoingActivity,
   OpinionArticle,
@@ -45,6 +46,21 @@ import { AdminMetricsPanel } from './AdminMetricsPanel';
 
 type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions' | 'metrics';
 type StatusFilter = 'all' | ContentStatus;
+
+const PROGRESS_BADGE: Record<ActivityProgressStatus, { label: string; cls: string }> = {
+  ongoing: {
+    label: 'Ongoing',
+    cls: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  },
+  pending: {
+    label: 'Pending',
+    cls: 'border-amber-200 bg-amber-50 text-amber-800',
+  },
+  finished: {
+    label: 'Finished',
+    cls: 'border-[#0B1F2A]/25 bg-[#0B1F2A]/5 text-[#0B1F2A]',
+  },
+};
 
 const STATUS_BADGE: Record<ContentStatus, { label: string; cls: string }> = {
   published: {
@@ -112,6 +128,7 @@ export const AdminPortal: React.FC = () => {
   const [actMediaId, setActMediaId] = useState('');
   const [actFeatured, setActFeatured] = useState(true);
   const [actPublishStatus, setActPublishStatus] = useState<ContentStatus>('published');
+  const [actProgressStatus, setActProgressStatus] = useState<ActivityProgressStatus>('ongoing');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   // Publication Form (Create + Edit)
@@ -208,6 +225,7 @@ export const AdminPortal: React.FC = () => {
     setActMediaId('');
     setActFeatured(true);
     setActPublishStatus('published');
+    setActProgressStatus('ongoing');
   };
 
   const resetPubForm = () => {
@@ -257,6 +275,7 @@ export const AdminPortal: React.FC = () => {
     setActMediaId(item.mediaId || '');
     setActFeatured(Boolean(item.featured));
     setActPublishStatus(item.status || 'published');
+    setActProgressStatus(item.progressStatus || 'ongoing');
   };
 
   const startEditPublication = (pub: PublicationItem) => {
@@ -343,6 +362,7 @@ export const AdminPortal: React.FC = () => {
       mediaId: actMediaId || undefined,
       featured: actFeatured,
       status,
+      progressStatus: actProgressStatus,
     };
     try {
       if (editingActId) {
@@ -832,7 +852,7 @@ export const AdminPortal: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-xs font-semibold">Catatan Status</label>
                   <input
@@ -840,6 +860,20 @@ export const AdminPortal: React.FC = () => {
                     onChange={(e) => setActStatusNote(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                   />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold">Last Status Kegiatan</label>
+                  <select
+                    value={actProgressStatus}
+                    onChange={(e) =>
+                      setActProgressStatus(e.target.value as ActivityProgressStatus)
+                    }
+                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                  >
+                    <option value="ongoing">Ongoing (Berlangsung)</option>
+                    <option value="pending">Pending (Menunggu)</option>
+                    <option value="finished">Finished (Selesai)</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold">Status Publikasi</label>
@@ -850,7 +884,7 @@ export const AdminPortal: React.FC = () => {
                   >
                     <option value="published">Published (Tampil Publik)</option>
                     <option value="draft">Draft (Tersembunyi)</option>
-                    <option value="archived">Archived</option>
+                    <option value="archived">Archived (Tersembunyi)</option>
                   </select>
                 </div>
               </div>
@@ -916,6 +950,7 @@ export const AdminPortal: React.FC = () => {
               </h3>
               {filteredActivities.map((item) => {
                 const st = item.status || 'published';
+                const prog = item.progressStatus || 'ongoing';
                 return (
                   <div
                     key={item.id}
@@ -936,6 +971,11 @@ export const AdminPortal: React.FC = () => {
                               className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_BADGE[st].cls}`}
                             >
                               {STATUS_BADGE[st].label}
+                            </span>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${PROGRESS_BADGE[prog].cls}`}
+                            >
+                              {PROGRESS_BADGE[prog].label}
                             </span>
                             <span className="text-[11px] font-semibold text-[#B89552]">
                               {item.category.id} · {item.period.id}
