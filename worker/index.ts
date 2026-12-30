@@ -993,7 +993,10 @@ export default {
       }
 
       // 2. Serve uploaded media strictly from Cloudflare D1 (NO R2)
-      if (pathname.startsWith('/api/media/d1/') && request.method === 'GET') {
+      if (
+        pathname.startsWith('/api/media/d1/') &&
+        (request.method === 'GET' || request.method === 'HEAD')
+      ) {
         if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
         const id = decodeURIComponent(pathname.replace('/api/media/d1/', ''));
         if (!/^[a-zA-Z0-9_-]{4,80}$/.test(id)) {
@@ -1015,9 +1018,10 @@ export default {
         const safeFile = sanitizeFilename(String(row.filename || 'file'));
         const disposition = verifiedMime === 'application/pdf' ? 'attachment' : 'inline';
         return withSecurityHeaders(
-          new Response(bytes, {
+          new Response(request.method === 'HEAD' ? null : bytes, {
             headers: {
               'Content-Type': verifiedMime,
+              'Content-Length': String(bytes.byteLength),
               'Content-Disposition': `${disposition}; filename="${safeFile}"`,
               'Cache-Control': 'public, max-age=31536000, immutable',
             },

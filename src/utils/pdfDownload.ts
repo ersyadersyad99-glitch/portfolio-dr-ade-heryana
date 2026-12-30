@@ -138,16 +138,29 @@ export async function triggerPublicationDownload(
   pub: PublicationItem,
   lang: Language
 ): Promise<void> {
+  // Uploaded D1 PDFs are served directly with Content-Disposition: attachment
+  if (pub.pdfPath && pub.pdfPath.startsWith('/api/media/d1/')) {
+    const anchor = document.createElement('a');
+    anchor.href = pub.pdfPath;
+    anchor.download = pub.pdfFilename || 'publication.pdf';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    return;
+  }
+
   try {
-    const response = await fetch(pub.pdfPath, { method: 'HEAD' });
-    if (response.ok && response.headers.get('content-type')?.includes('pdf')) {
-      const anchor = document.createElement('a');
-      anchor.href = pub.pdfPath;
-      anchor.download = pub.pdfFilename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      return;
+    if (pub.pdfPath) {
+      const response = await fetch(pub.pdfPath, { method: 'HEAD' });
+      if (response.ok && response.headers.get('content-type')?.includes('pdf')) {
+        const anchor = document.createElement('a');
+        anchor.href = pub.pdfPath;
+        anchor.download = pub.pdfFilename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        return;
+      }
     }
   } catch {
     // Fallback to generated PDF blob
