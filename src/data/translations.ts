@@ -12,42 +12,42 @@ export const UI_TRANSLATIONS = {
   seo: {
     home: {
       title: {
-        id: 'Dr. Ade Heryana, S.St, M.KM — Akademisi & Pakar Kesehatan Masyarakat',
-        en: 'Dr. Ade Heryana, S.St, M.KM — Public Health Academic & Researcher',
+        id: 'Dr. Ade Heryana | Akademisi, Peneliti & Konsultan Kesehatan Masyarakat',
+        en: 'Dr. Ade Heryana | Public Health Academic, Researcher & Consultant',
       },
       description: {
-        id: 'Portofolio akademik resmi Dr. Ade Heryana, S.St, M.KM — Dosen, peneliti, dan pakar manajemen serta kebijakan kesehatan masyarakat di Indonesia.',
-        en: 'Official academic portfolio of Dr. Ade Heryana, S.St, M.KM — Lecturer, researcher, and specialist in public health management and policy in Indonesia.',
+        id: 'Dr. Ade Heryana, S.St, M.KM adalah akademisi kesehatan masyarakat, peneliti kesehatan, dan konsultan manajemen serta riset dan pengembangan kesehatan di Universitas Esa Unggul.',
+        en: 'Dr. Ade Heryana is an academic professional in public health, specializing in health research and development, public health education, healthcare management, and consulting.',
       },
     },
     profile: {
       title: {
-        id: 'Profil & Prestasi — Dr. Ade Heryana, S.St, M.KM',
-        en: 'Profile & Achievements — Dr. Ade Heryana, S.St, M.KM',
+        id: 'Profil Akademik & Prestasi — Dr. Ade Heryana, Doktor Kesehatan Masyarakat',
+        en: 'Academic Profile & Achievements — Dr. Ade Heryana, Public Health Scholar',
       },
       description: {
-        id: 'Riwayat pendidikan doktoral, pengalaman akademik, pelatihan tersertifikasi, dan penghargaan riset Dr. Ade Heryana, S.St, M.KM.',
-        en: 'Academic education, career trajectory, professional certifications, and research awards of Dr. Ade Heryana, S.St, M.KM.',
+        id: 'Rekam jejak pendidikan doktoral, karier akademisi kesehatan masyarakat, sertifikasi profesional, dan penghargaan riset Dr. Ade Heryana, S.St, M.KM.',
+        en: 'Academic qualifications, career trajectory, professional certifications, and research honors of Dr. Ade Heryana, Public Health Academic and Health Sciences Scholar.',
       },
     },
     publications: {
       title: {
-        id: 'Publikasi & Opini — Dr. Ade Heryana, S.St, M.KM',
-        en: 'Publications & Insights — Dr. Ade Heryana, S.St, M.KM',
+        id: 'Publikasi Ilmiah & Opini — Dr. Ade Heryana, Peneliti Kesehatan',
+        en: 'Research Publications & Insights — Dr. Ade Heryana, Public Health Researcher',
       },
       description: {
-        id: 'Arsip jurnal ilmiah, buku ajar, modul biostatistika & metodologi penelitian kesehatan, serta esai kebijakan kesehatan masyarakat.',
-        en: 'Archive of peer-reviewed journals, academic books, public health research modules, and editorial policy essays.',
+        id: 'Arsip jurnal ilmiah, buku ajar, modul metodologi penelitian kesehatan, serta esai kebijakan dan riset kesehatan masyarakat karya Dr. Ade Heryana.',
+        en: 'Peer-reviewed public health journal articles, academic books, health research methodology modules, and healthcare policy essays by Dr. Ade Heryana.',
       },
     },
     contact: {
       title: {
-        id: 'Kegiatan & Kontak — Dr. Ade Heryana, S.St, M.KM',
-        en: 'Activities & Contact — Dr. Ade Heryana, S.St, M.KM',
+        id: 'Kegiatan Riset & Kontak Konsultansi — Dr. Ade Heryana',
+        en: 'Public Health Consulting, Research Activities & Contact — Dr. Ade Heryana',
       },
       description: {
-        id: 'Kegiatan riset, pengajaran, konsultansi aktif, serta informasi korespondensi resmi dan profil akademik Dr. Ade Heryana, S.St, M.KM.',
-        en: 'Ongoing research, lecturing, and consulting initiatives, alongside direct correspondence and academic profiles of Dr. Ade Heryana, S.St, M.KM.',
+        id: 'Kegiatan penelitian aktif, konsultansi manajemen kesehatan, kolaborasi riset dan pengembangan kesehatan, serta kontak resmi Dr. Ade Heryana.',
+        en: 'Ongoing health research and development initiatives, public health consulting, healthcare management advisory, and official academic contact for Dr. Ade Heryana.',
       },
     },
   },

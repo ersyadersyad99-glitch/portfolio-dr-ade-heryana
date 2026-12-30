@@ -6,7 +6,7 @@ import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 
 export const Footer: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, toPath } = useLanguage();
   const year = new Date().getFullYear();
 
   return (
@@ -62,13 +62,13 @@ export const Footer: React.FC = () => {
             </p>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <Link to="/" className="text-[#57534E] transition-colors hover:text-[#0B1F2A]">
+                <Link to={toPath('/')} className="text-[#57534E] transition-colors hover:text-[#0B1F2A]">
                   {t(UI_TRANSLATIONS.nav.home)}
                 </Link>
               </li>
               <li>
                 <Link
-                  to="/profil"
+                  to={toPath('/profil')}
                   className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
                 >
                   {t(UI_TRANSLATIONS.nav.profile)}
@@ -76,7 +76,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
-                  to="/karya"
+                  to={toPath('/karya')}
                   className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
                 >
                   {t(UI_TRANSLATIONS.nav.publications)}
@@ -84,7 +84,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link
-                  to="/kontak"
+                  to={toPath('/kontak')}
                   className="text-[#57534E] transition-colors hover:text-[#0B1F2A]"
                 >
                   {t(UI_TRANSLATIONS.nav.contact)}

@@ -836,6 +836,167 @@ function validateAndBindActivity(
   };
 }
 
+const SEO_ORIGIN = 'https://www.adeheryana-doktor.com';
+
+const ROUTE_SEO_META: Record<
+  string,
+  { lang: 'en' | 'id'; base: string; title: string; description: string }
+> = {
+  '/': {
+    lang: 'en',
+    base: '/',
+    title: 'Dr. Ade Heryana | Public Health Academic, Researcher & Consultant',
+    description:
+      'Dr. Ade Heryana is an academic professional in public health, specializing in health research and development, public health education, healthcare management, and consulting.',
+  },
+  '/profil': {
+    lang: 'en',
+    base: '/profil',
+    title: 'Academic Profile & Achievements — Dr. Ade Heryana, Public Health Scholar',
+    description:
+      'Academic qualifications, career trajectory, professional certifications, and research honors of Dr. Ade Heryana, Public Health Academic and Health Sciences Scholar.',
+  },
+  '/karya': {
+    lang: 'en',
+    base: '/karya',
+    title: 'Research Publications & Insights — Dr. Ade Heryana, Public Health Researcher',
+    description:
+      'Peer-reviewed public health journal articles, academic books, health research methodology modules, and healthcare policy essays by Dr. Ade Heryana.',
+  },
+  '/kontak': {
+    lang: 'en',
+    base: '/kontak',
+    title: 'Public Health Consulting, Research Activities & Contact — Dr. Ade Heryana',
+    description:
+      'Ongoing health research and development initiatives, public health consulting, healthcare management advisory, and official academic contact for Dr. Ade Heryana.',
+  },
+  '/id': {
+    lang: 'id',
+    base: '/',
+    title: 'Dr. Ade Heryana | Akademisi, Peneliti & Konsultan Kesehatan Masyarakat',
+    description:
+      'Dr. Ade Heryana, S.St, M.KM adalah akademisi kesehatan masyarakat, peneliti kesehatan, dan konsultan manajemen serta riset dan pengembangan kesehatan di Universitas Esa Unggul.',
+  },
+  '/id/profil': {
+    lang: 'id',
+    base: '/profil',
+    title: 'Profil Akademik & Prestasi — Dr. Ade Heryana, Doktor Kesehatan Masyarakat',
+    description:
+      'Rekam jejak pendidikan doktoral, karier akademisi kesehatan masyarakat, sertifikasi profesional, dan penghargaan riset Dr. Ade Heryana, S.St, M.KM.',
+  },
+  '/id/karya': {
+    lang: 'id',
+    base: '/karya',
+    title: 'Publikasi Ilmiah & Opini — Dr. Ade Heryana, Peneliti Kesehatan',
+    description:
+      'Arsip jurnal ilmiah, buku ajar, modul metodologi penelitian kesehatan, serta esai kebijakan dan riset kesehatan masyarakat karya Dr. Ade Heryana.',
+  },
+  '/id/kontak': {
+    lang: 'id',
+    base: '/kontak',
+    title: 'Kegiatan Riset & Kontak Konsultansi — Dr. Ade Heryana',
+    description:
+      'Kegiatan penelitian aktif, konsultansi manajemen kesehatan, kolaborasi riset dan pengembangan kesehatan, serta kontak resmi Dr. Ade Heryana.',
+  },
+};
+
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function applyEdgeSeoHtml(response: Response, pathname: string): Promise<Response> {
+  const ct = response.headers.get('content-type') || '';
+  if (!ct.includes('text/html')) return response;
+
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  let html = await response.text();
+
+  if (normalized.startsWith('/admin')) {
+    html = html.replace(
+      '<meta name="viewport"',
+      '<meta name="robots" content="noindex, nofollow" />\n    <meta name="viewport"'
+    );
+    return new Response(html, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  }
+
+  const meta = ROUTE_SEO_META[normalized];
+  if (!meta) {
+    return new Response(html, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  }
+
+  const enUrl = `${SEO_ORIGIN}${meta.base}`;
+  const idUrl = `${SEO_ORIGIN}${meta.base === '/' ? '/id' : `/id${meta.base}`}`;
+  const canonicalUrl = meta.lang === 'id' ? idUrl : enUrl;
+  const safeTitle = escapeHtmlAttr(meta.title);
+  const safeDesc = escapeHtmlAttr(meta.description);
+
+  html = html
+    .replace(/<html lang="[^"]*">/, `<html lang="${meta.lang}">`)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+      `<meta name="description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:url" content="${canonicalUrl}" />`
+    )
+    .replace(
+      /<meta\s+property="og:locale"\s+content="[^"]*"\s*\/>/,
+      `<meta property="og:locale" content="${meta.lang === 'id' ? 'id_ID' : 'en_US'}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+      `<meta name="twitter:title" content="${safeTitle}" />`
+    )
+    .replace(
+      /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
+      `<meta name="twitter:description" content="${safeDesc}" />`
+    )
+    .replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
+      `<link rel="canonical" href="${canonicalUrl}" />`
+    )
+    .replace(
+      /<link\s+rel="alternate"\s+hreflang="en"\s+href="[^"]*"\s*\/>/,
+      `<link rel="alternate" hreflang="en" href="${enUrl}" />`
+    )
+    .replace(
+      /<link\s+rel="alternate"\s+hreflang="id"\s+href="[^"]*"\s*\/>/,
+      `<link rel="alternate" hreflang="id" href="${idUrl}" />`
+    )
+    .replace(
+      /<link\s+rel="alternate"\s+hreflang="x-default"\s+href="[^"]*"\s*\/>/,
+      `<link rel="alternate" hreflang="x-default" href="${enUrl}" />`
+    );
+
+  return new Response(html, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -843,7 +1004,8 @@ export default {
 
     if (!pathname.startsWith('/api/')) {
       const assetResponse = await env.ASSETS.fetch(request);
-      return withSecurityHeaders(assetResponse, false);
+      const seoResponse = await applyEdgeSeoHtml(assetResponse, pathname);
+      return withSecurityHeaders(seoResponse, false);
     }
 
     const clientIp = request.headers.get('CF-Connecting-IP') || '127.0.0.1';

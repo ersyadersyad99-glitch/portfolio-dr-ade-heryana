@@ -43,7 +43,7 @@ const AppShell: React.FC = () => {
       <Suspense
         fallback={
           <div className="flex min-h-screen items-center justify-center bg-[#FBF9F5] text-sm text-[#57534E]">
-            Memuat Portal Admin...
+            Loading Admin Portal...
           </div>
         }
       >
@@ -69,10 +69,18 @@ const AppShell: React.FC = () => {
             transition={{ duration: 0.3, ease: LUXURY_EASE }}
           >
             <Routes location={location}>
+              {/* Primary International English Routes */}
               <Route path="/" element={<Home />} />
               <Route path="/profil" element={<Profile />} />
               <Route path="/karya" element={<PublicationsAndOpinions />} />
               <Route path="/kontak" element={<ActivitiesContact />} />
+
+              {/* Dedicated Indonesian Language Routes */}
+              <Route path="/id" element={<Home />} />
+              <Route path="/id/profil" element={<Profile />} />
+              <Route path="/id/karya" element={<PublicationsAndOpinions />} />
+              <Route path="/id/kontak" element={<ActivitiesContact />} />
+
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </motion.div>
@@ -85,16 +93,16 @@ const AppShell: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <LanguageProvider>
-      <ContentProvider>
-        <MotionConfig reducedMotion="user">
-          <BrowserRouter>
+    <BrowserRouter>
+      <LanguageProvider>
+        <ContentProvider>
+          <MotionConfig reducedMotion="user">
             <RouteEffects />
             <AppShell />
-          </BrowserRouter>
-        </MotionConfig>
-      </ContentProvider>
-    </LanguageProvider>
+          </MotionConfig>
+        </ContentProvider>
+      </LanguageProvider>
+    </BrowserRouter>
   );
 };
 

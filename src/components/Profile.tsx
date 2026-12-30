@@ -41,6 +41,7 @@ export const Profile: React.FC = () => {
         title={t(UI_TRANSLATIONS.seo.profile.title)}
         description={t(UI_TRANSLATIONS.seo.profile.description)}
         path="/profil"
+        breadcrumbName={t(UI_TRANSLATIONS.nav.profile)}
       />
 
       {/* Editorial Header */}

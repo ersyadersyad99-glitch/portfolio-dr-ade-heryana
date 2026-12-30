@@ -28,7 +28,7 @@ import {
 } from './MotionPrimitives';
 
 export const Home: React.FC = () => {
-  const { lang, t } = useLanguage();
+  const { lang, t, toPath } = useLanguage();
   const { activities, publications } = useContent();
   const [metrics, setMetrics] = useState<AcademicMetrics>(DEFAULT_ACADEMIC_METRICS);
 
@@ -157,16 +157,30 @@ export const Home: React.FC = () => {
             <InteractiveHeading
               as="h1"
               animateEntrance
-              className="font-editorial mt-5 text-[26px] leading-[1.15] font-semibold whitespace-nowrap sm:text-4xl lg:text-[42px] xl:text-[46px]"
+              className="font-editorial mt-5 text-[28px] leading-[1.15] font-semibold sm:text-4xl lg:text-[42px] xl:text-[46px]"
             >
-              {PROFILE_META.name}
+              {lang === 'en' ? (
+                <>
+                  <span>Dr. Ade Heryana</span>
+                  <span className="mt-2 block font-sans text-base font-medium tracking-normal text-[#141413]/85 sm:text-lg">
+                    – Public Health Academic, Researcher and Healthcare Consultant
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="whitespace-nowrap">{PROFILE_META.name}</span>
+                  <span className="mt-2 block font-sans text-base font-medium tracking-normal text-[#141413]/85 sm:text-lg">
+                    – Akademisi, Peneliti &amp; Konsultan Kesehatan Masyarakat
+                  </span>
+                </>
+              )}
             </InteractiveHeading>
 
             <motion.p
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.16, ease: LUXURY_EASE }}
-              className="mt-4 text-base font-medium leading-relaxed text-[#141413]/85 sm:text-lg"
+              className="mt-3 text-sm font-medium leading-relaxed text-[#57534E] sm:text-base"
             >
               {t(PROFILE_META.tagline)}
             </motion.p>
@@ -204,7 +218,7 @@ export const Home: React.FC = () => {
               transition={{ duration: 0.5, delay: 0.34, ease: LUXURY_EASE }}
               className="mt-9 flex flex-wrap items-center gap-4"
             >
-              <Link to="/karya">
+              <Link to={toPath('/karya')}>
                 <motion.span
                   whileHover={{ y: -2, boxShadow: '0 12px 24px -10px rgba(11, 31, 42, 0.45)' }}
                   whileTap={{ scale: 0.98 }}
@@ -215,7 +229,7 @@ export const Home: React.FC = () => {
                 </motion.span>
               </Link>
 
-              <Link to="/kontak">
+              <Link to={toPath('/kontak')}>
                 <motion.span
                   whileHover={{ y: -2, borderColor: '#B89552' }}
                   whileTap={{ scale: 0.98 }}
@@ -292,7 +306,7 @@ export const Home: React.FC = () => {
               </InteractiveHeading>
             </div>
             <Link
-              to="/kontak"
+              to={toPath('/kontak')}
               className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#0B1F2A] transition-colors hover:text-[#B89552]"
             >
               {t(UI_TRANSLATIONS.home.activitiesLink)}
@@ -368,7 +382,7 @@ export const Home: React.FC = () => {
               </InteractiveHeading>
             </div>
             <Link
-              to="/karya"
+              to={toPath('/karya')}
               className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#0B1F2A] transition-colors hover:text-[#B89552]"
             >
               {t(UI_TRANSLATIONS.home.publicationsLink)}
@@ -407,7 +421,7 @@ export const Home: React.FC = () => {
                 </div>
 
                 <Link
-                  to="/karya"
+                  to={toPath('/karya')}
                   className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-4 py-2.5 text-xs font-semibold text-[#0B1F2A] transition-colors hover:border-[#B89552] hover:bg-[#0B1F2A] hover:text-[#FBF9F5]"
                 >
                   <FileText className="h-3.5 w-3.5 text-[#B89552]" />

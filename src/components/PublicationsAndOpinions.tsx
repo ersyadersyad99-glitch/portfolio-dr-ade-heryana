@@ -1,18 +1,53 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Feather } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useContent } from '../context/ContentContext';
 import { UI_TRANSLATIONS } from '../data/translations';
+import { CANONICAL_ORIGIN } from '../utils/i18nRoutes';
 import { Publications } from './Publications';
 import { Opinions } from './Opinions';
 import { SEO } from './SEO';
 import { InteractiveHeading, LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 
 export const PublicationsAndOpinions: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { publications, opinions } = useContent();
   const [activeTab, setActiveTab] = useState<'publications' | 'opinions'>('publications');
+
+  const worksStructuredData = useMemo(() => {
+    const scholarlyNodes = publications.slice(0, 10).map((pub) => ({
+      '@type': 'ScholarlyArticle',
+      headline: pub.title[lang],
+      author: {
+        '@type': 'Person',
+        '@id': `${CANONICAL_ORIGIN}/#person`,
+        name: pub.authors || 'Dr. Ade Heryana, S.St, M.KM',
+      },
+      datePublished: String(pub.year),
+      publisher: {
+        '@type': 'Organization',
+        name: pub.publisher[lang],
+      },
+      description: pub.abstract[lang],
+      inLanguage: lang,
+      ...(pub.externalUrl ? { url: pub.externalUrl } : {}),
+    }));
+
+    const articleNodes = opinions.slice(0, 6).map((op) => ({
+      '@type': 'Article',
+      headline: op.title[lang],
+      description: op.excerpt[lang],
+      author: {
+        '@type': 'Person',
+        '@id': `${CANONICAL_ORIGIN}/#person`,
+        name: 'Dr. Ade Heryana, S.St, M.KM',
+      },
+      inLanguage: lang,
+    }));
+
+    return [...scholarlyNodes, ...articleNodes];
+  }, [lang, opinions, publications]);
 
   return (
     <div className="space-y-10 pt-10 sm:pt-14">
@@ -20,6 +55,8 @@ export const PublicationsAndOpinions: React.FC = () => {
         title={t(UI_TRANSLATIONS.seo.publications.title)}
         description={t(UI_TRANSLATIONS.seo.publications.description)}
         path="/karya"
+        breadcrumbName={t(UI_TRANSLATIONS.nav.publications)}
+        structuredData={worksStructuredData}
       />
 
       {/* Header & Animated Tab Switcher */}

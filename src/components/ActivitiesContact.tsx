@@ -140,6 +140,7 @@ export const ActivitiesContact: React.FC = () => {
         title={t(UI_TRANSLATIONS.seo.contact.title)}
         description={t(UI_TRANSLATIONS.seo.contact.description)}
         path="/kontak"
+        breadcrumbName={t(UI_TRANSLATIONS.nav.contact)}
       />
 
       {/* Section 1: Ongoing Activities */}

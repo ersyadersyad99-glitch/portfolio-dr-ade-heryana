@@ -6,9 +6,10 @@ import { useLanguage } from '../context/LanguageContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { Language } from '../types/portfolio';
+import { BaseRouteKey, getBaseRoute } from '../utils/i18nRoutes';
 import { LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 
-const NAV_ROUTES = [
+const NAV_ROUTES: { path: BaseRouteKey; label: typeof UI_TRANSLATIONS.nav.home }[] = [
   { path: '/', label: UI_TRANSLATIONS.nav.home },
   { path: '/profil', label: UI_TRANSLATIONS.nav.profile },
   { path: '/karya', label: UI_TRANSLATIONS.nav.publications },
@@ -16,12 +17,12 @@ const NAV_ROUTES = [
 ];
 
 const LANGUAGES: { code: Language; label: string }[] = [
-  { code: 'id', label: 'ID' },
   { code: 'en', label: 'EN' },
+  { code: 'id', label: 'ID' },
 ];
 
 export const Navbar: React.FC = () => {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, toPath } = useLanguage();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -36,8 +37,8 @@ export const Navbar: React.FC = () => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const isRouteActive = (path: string) =>
-    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+  const currentBaseRoute = getBaseRoute(location.pathname);
+  const isRouteActive = (path: BaseRouteKey) => currentBaseRoute === path;
 
   return (
     <header
@@ -48,7 +49,7 @@ export const Navbar: React.FC = () => {
       <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-5 sm:px-8">
         {/* Brand Wordmark */}
         <Link
-          to="/"
+          to={toPath('/')}
           className="group flex shrink-0 flex-col focus:outline-none"
           aria-label={PROFILE_META.name}
         >
@@ -71,7 +72,7 @@ export const Navbar: React.FC = () => {
               return (
                 <Link
                   key={item.path}
-                  to={item.path}
+                  to={toPath(item.path)}
                   aria-current={active ? 'page' : undefined}
                   className={`relative whitespace-nowrap px-2.5 py-2 text-xs font-medium transition-colors duration-200 lg:px-3.5 lg:text-sm ${
                     active
@@ -166,7 +167,7 @@ export const Navbar: React.FC = () => {
                     transition={{ delay: idx * 0.04, duration: 0.2 }}
                   >
                     <Link
-                      to={item.path}
+                      to={toPath(item.path)}
                       aria-current={active ? 'page' : undefined}
                       className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
                         active
