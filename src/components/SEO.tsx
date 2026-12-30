@@ -8,7 +8,7 @@ interface SEOProps {
   image?: string;
 }
 
-const SITE_ORIGIN = 'https://adeheryana.vardh.web.id';
+const SITE_ORIGIN = 'https://adeheryana-doktor.com';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
