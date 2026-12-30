@@ -65,13 +65,32 @@ export const Home: React.FC = () => {
           ...stat,
           value: metrics.sinta.overall,
           sublabel: {
-            id: `3Yr Score ${metrics.sinta.threeYear} · ResearchGate ${metrics.researchGate.score}`,
-            en: `3Yr Score ${metrics.sinta.threeYear} · ResearchGate ${metrics.researchGate.score.replace('.', ',')}`,
+            id: `SINTA Score 3Yr: ${metrics.sinta.threeYear}`,
+            en: `SINTA 3Yr Score: ${metrics.sinta.threeYear}`,
           },
           href: metrics.sinta.url,
         };
       }
       if (idx === 3) {
+        const rgScoreFormatted =
+          lang === 'id'
+            ? metrics.researchGate.score
+            : metrics.researchGate.score.replace('.', ',');
+        const rgCitationsFormatted =
+          lang === 'id'
+            ? formatIndonesianNumber(metrics.researchGate.citations)
+            : formatEnglishNumber(metrics.researchGate.citations);
+        return {
+          ...stat,
+          value: rgScoreFormatted,
+          sublabel: {
+            id: `${rgCitationsFormatted} Sitasi · h-index ${metrics.researchGate.hIndex}`,
+            en: `${rgCitationsFormatted} Citations · h-index ${metrics.researchGate.hIndex}`,
+          },
+          href: metrics.researchGate.url,
+        };
+      }
+      if (idx === 4) {
         return {
           ...stat,
           value: metrics.researchGate.publicationsLabel || stat.value,
@@ -214,11 +233,11 @@ export const Home: React.FC = () => {
       {/* Minimalist Luxury Stats Strip with Hairline Vertical Dividers */}
       <Reveal>
         <section aria-label={t(UI_TRANSLATIONS.home.statsAria)}>
-          <div className="grid grid-cols-2 divide-y divide-[#E7E2D8] overflow-hidden rounded-xl border border-[#E7E2D8] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-2 divide-y divide-[#E7E2D8] overflow-hidden rounded-xl border border-[#E7E2D8] bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
             {liveStats.map((stat, idx) => {
               const cardContent = (
                 <>
-                  <p className="font-editorial text-4xl font-semibold text-[#0B1F2A] sm:text-[42px]">
+                  <p className="font-editorial text-4xl font-semibold text-[#0B1F2A] sm:text-[38px] xl:text-[42px]">
                     {stat.value}
                   </p>
                   <div className="mt-2 h-px w-7 bg-[#B89552]/70" />
@@ -234,7 +253,9 @@ export const Home: React.FC = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.5, delay: idx * 0.07, ease: LUXURY_EASE }}
-                  className="p-6 transition-colors hover:bg-[#FBF9F5]/70 sm:p-7"
+                  className={`p-6 transition-colors hover:bg-[#FBF9F5]/70 sm:p-6 ${
+                    idx === liveStats.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                  }`}
                 >
                   {stat.href ? (
                     <a

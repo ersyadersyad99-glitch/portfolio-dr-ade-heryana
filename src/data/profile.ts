@@ -168,8 +168,16 @@ export const QUICK_STATS: StatItem[] = [
     value: '1.090',
     label: { id: 'SINTA Score Overall', en: 'SINTA Overall Score' },
     sublabel: {
-      id: '3Yr Score 308 · ResearchGate 5.294',
-      en: '3Yr Score 308 · ResearchGate 5,294',
+      id: 'SINTA Score 3Yr: 308',
+      en: 'SINTA 3Yr Score: 308',
+    },
+  },
+  {
+    value: '5.294',
+    label: { id: 'ResearchGate Score', en: 'ResearchGate Score' },
+    sublabel: {
+      id: '794 Sitasi · h-index 13',
+      en: '794 Citations · h-index 13',
     },
   },
   {
