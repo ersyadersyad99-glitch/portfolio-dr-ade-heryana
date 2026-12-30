@@ -123,7 +123,6 @@ export const AdminPortal: React.FC = () => {
   const [actPartner, setActPartner] = useState('Universitas Esa Unggul');
   const [actDesc, setActDesc] = useState('');
   const [actDescEn, setActDescEn] = useState('');
-  const [actStatusNote, setActStatusNote] = useState('Aktif Berjalan');
   const [actPhotoUrl, setActPhotoUrl] = useState('');
   const [actMediaId, setActMediaId] = useState('');
   const [actFeatured, setActFeatured] = useState(true);
@@ -220,7 +219,6 @@ export const AdminPortal: React.FC = () => {
     setActPartner('Universitas Esa Unggul');
     setActDesc('');
     setActDescEn('');
-    setActStatusNote('Aktif Berjalan');
     setActPhotoUrl('');
     setActMediaId('');
     setActFeatured(true);
@@ -270,7 +268,6 @@ export const AdminPortal: React.FC = () => {
     setActPartner(item.partner.id);
     setActDesc(item.description.id);
     setActDescEn(item.description.en);
-    setActStatusNote(item.statusNote.id);
     setActPhotoUrl(item.photoUrl || '');
     setActMediaId(item.mediaId || '');
     setActFeatured(Boolean(item.featured));
@@ -357,7 +354,20 @@ export const AdminPortal: React.FC = () => {
       period: { id: actPeriod.trim(), en: actPeriod.trim() },
       partner: { id: actPartner.trim(), en: actPartner.trim() },
       description: { id: actDesc.trim(), en: actDescEn.trim() || actDesc.trim() },
-      statusNote: { id: actStatusNote.trim(), en: actStatusNote.trim() },
+      statusNote: {
+        id:
+          actProgressStatus === 'finished'
+            ? 'Selesai'
+            : actProgressStatus === 'pending'
+              ? 'Menunggu / Dijadwalkan'
+              : 'Berlangsung',
+        en:
+          actProgressStatus === 'finished'
+            ? 'Finished'
+            : actProgressStatus === 'pending'
+              ? 'Pending'
+              : 'Ongoing',
+      },
       photoUrl: actPhotoUrl || undefined,
       mediaId: actMediaId || undefined,
       featured: actFeatured,
@@ -852,15 +862,7 @@ export const AdminPortal: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-semibold">Catatan Status</label>
-                  <input
-                    value={actStatusNote}
-                    onChange={(e) => setActStatusNote(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
-                  />
-                </div>
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold">Last Status Kegiatan</label>
                   <select
@@ -891,7 +893,7 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Upload Foto Kegiatan ke D1 (JPG / PNG / WebP)
+                  Upload Foto Kegiatan (JPG / PNG / WebP)
                 </label>
                 <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-3.5 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <ImageIcon className="h-4 w-4 text-[#B89552]" />
