@@ -893,7 +893,7 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Upload Foto Kegiatan (JPG / PNG / WebP)
+                  Upload Foto Kegiatan (Maks. 3 MB — Auto-Kompresi WebP/JPG)
                 </label>
                 <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-3.5 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <ImageIcon className="h-4 w-4 text-[#B89552]" />
@@ -1211,7 +1211,7 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Upload File PDF ke D1 (Maks. 1,4 MB — atau tempel link di atas)
+                  Upload File PDF (Maks. 3 MB — atau tempel link di atas)
                 </label>
                 <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B89552]/60 bg-[#FBF9F5] px-4 py-3.5 text-xs font-semibold text-[#0B1F2A] hover:bg-[#F6EFE2]/60">
                   <FileUp className="h-4 w-4 text-[#B89552]" />

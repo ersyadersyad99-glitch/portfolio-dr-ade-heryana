@@ -178,8 +178,10 @@ export async function fetchAdminAnalytics(days = 14): Promise<AnalyticsOverview>
   return data;
 }
 
-async function compressImageForD1(file: File): Promise<File> {
-  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.size <= 350 * 1024) {
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB
+
+async function compressImageForWeb(file: File): Promise<File> {
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
     return file;
   }
   try {
@@ -192,7 +194,8 @@ async function compressImageForD1(file: File): Promise<File> {
     });
     URL.revokeObjectURL(imgUrl);
 
-    const maxDim = 1400;
+    // Resize to max 1280px & progressively compress for fast mobile/desktop loading (< 300 KB target)
+    const maxDim = 1280;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     const width = Math.max(1, Math.round(img.width * scale));
     const height = Math.max(1, Math.round(img.height * scale));
@@ -204,12 +207,28 @@ async function compressImageForD1(file: File): Promise<File> {
     if (!ctx) return file;
     ctx.drawImage(img, 0, 0, width, height);
 
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)
-    );
-    if (!blob) return file;
-    const newName = file.name.replace(/\.[^.]+$/, '.jpg');
-    return new File([blob], newName, { type: 'image/jpeg' });
+    const qualities = [0.78, 0.65, 0.52];
+    let bestBlob: Blob | null = null;
+    for (const q of qualities) {
+      const webpBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/webp', q)
+      );
+      const candidate =
+        webpBlob && webpBlob.type === 'image/webp'
+          ? webpBlob
+          : await new Promise<Blob | null>((resolve) =>
+              canvas.toBlob((b) => resolve(b), 'image/jpeg', q)
+            );
+      if (candidate) {
+        bestBlob = candidate;
+        if (candidate.size <= 300 * 1024) break;
+      }
+    }
+
+    if (!bestBlob || bestBlob.size >= file.size) return file;
+    const ext = bestBlob.type === 'image/webp' ? '.webp' : '.jpg';
+    const newName = file.name.replace(/\.[^.]+$/, ext);
+    return new File([bestBlob], newName, { type: bestBlob.type });
   } catch {
     return file;
   }
@@ -232,7 +251,11 @@ export async function uploadMediaFile(
     );
   }
 
-  const file = rawFile.type.startsWith('image/') ? await compressImageForD1(rawFile) : rawFile;
+  if (rawFile.size > MAX_UPLOAD_BYTES) {
+    throw new ApiError(413, 'Ukuran file maksimal 3 MB. Silakan pilih file dengan ukuran ≤ 3 MB.');
+  }
+
+  const file = rawFile.type.startsWith('image/') ? await compressImageForWeb(rawFile) : rawFile;
   const formData = new FormData();
   formData.append('file', file);
   formData.append('folder', folder);

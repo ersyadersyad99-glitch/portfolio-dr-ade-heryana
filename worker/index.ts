@@ -11,7 +11,8 @@ export interface Env {
 const SESSION_COOKIE_NAME = 'admin_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const MAX_JSON_BODY_BYTES = 256 * 1024; // 256 KB
-const MAX_D1_MEDIA_BYTES = 1400 * 1024; // ~1.4 MB raw -> safely under D1 2 MB row limit
+const MAX_D1_MEDIA_BYTES = 3 * 1024 * 1024; // 3 MB max upload (auto-chunked in D1 when > 1.35 MB)
+const D1_CHUNK_B64_CHARS = 1_500_000; // ~1.5 MB base64 per row (safely under D1 2 MB row limit)
 const LOGIN_MAX_FAILURES = 5;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_LOCKOUT_MS = 15 * 60 * 1000;
@@ -578,6 +579,10 @@ async function cleanupOrphanedMedia(db: D1Database, mediaId: string): Promise<bo
     const totalRefs = Number(pubRef?.cnt || 0) + Number(actRef?.cnt || 0);
     if (totalRefs === 0) {
       await db.prepare('DELETE FROM media_files WHERE id = ?').bind(mediaId).run();
+      await db
+        .prepare('DELETE FROM media_files WHERE id LIKE ?')
+        .bind(`${mediaId}_p%`)
+        .run();
       return true;
     }
   } catch {
@@ -1180,7 +1185,26 @@ export default {
         if (!row || typeof row.data_base64 !== 'string') {
           return jsonResponse({ error: 'File tidak ditemukan.' }, 404);
         }
-        const bytes = base64ToBytes(row.data_base64);
+        let fullBase64 = row.data_base64;
+        if (fullBase64.startsWith('CHUNKED:')) {
+          const secondColon = fullBase64.indexOf(':', 8);
+          const totalChunks = Number(fullBase64.slice(8, secondColon));
+          const firstChunk = fullBase64.slice(secondColon + 1);
+          const parts: string[] = [firstChunk];
+          for (let i = 1; i < totalChunks; i++) {
+            const partRow = await env.DB.prepare(
+              'SELECT data_base64 FROM media_files WHERE id = ?'
+            )
+              .bind(`${id}_p${i}`)
+              .first();
+            if (!partRow || typeof partRow.data_base64 !== 'string') {
+              return jsonResponse({ error: 'File tidak lengkap.' }, 404);
+            }
+            parts.push(partRow.data_base64);
+          }
+          fullBase64 = parts.join('');
+        }
+        const bytes = base64ToBytes(fullBase64);
         const verifiedMime = detectMagicMimeType(bytes);
         if (!verifiedMime) {
           return jsonResponse({ error: 'Format file tidak diizinkan.' }, 415);
@@ -1640,9 +1664,18 @@ export default {
             env.DB.prepare(
               `SELECT target_label as title, COUNT(*) as downloads
                FROM analytics_events
-               WHERE event_type = 'pdf_download' AND target_label != ''
+               WHERE event_type = 'pdf_download'
+                 AND target_label != ''
+                 AND created_at >= datetime('now', ?)
+                 AND EXISTS (
+                   SELECT 1 FROM publications p
+                   WHERE p.title_id = analytics_events.target_label
+                      OR p.title_en = analytics_events.target_label
+                 )
                GROUP BY target_label ORDER BY downloads DESC LIMIT 6`
-            ).all(),
+            )
+              .bind(sinceExpr)
+              .all(),
           ]);
 
           const totalViews = Number(summaryRes?.total_views || 0);
@@ -1704,7 +1737,7 @@ export default {
             return jsonResponse(
               {
                 error:
-                  'Ukuran file maksimal 1,4 MB untuk penyimpanan D1. Kompres PDF atau tempel link Google Drive / ResearchGate.',
+                  'Ukuran file maksimal 3 MB. Kompres file atau tempel link Google Drive / ResearchGate.',
               },
               413
             );
@@ -1714,11 +1747,37 @@ export default {
           const id = `${folder}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
           const base64 = bytesToBase64(bytes);
 
-          await env.DB.prepare(
-            'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
-          )
-            .bind(id, folder, safeName, verifiedMime, bytes.length, base64)
-            .run();
+          if (base64.length <= D1_CHUNK_B64_CHARS) {
+            await env.DB.prepare(
+              'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
+            )
+              .bind(id, folder, safeName, verifiedMime, bytes.length, base64)
+              .run();
+          } else {
+            const chunks: string[] = [];
+            for (let offset = 0; offset < base64.length; offset += D1_CHUNK_B64_CHARS) {
+              chunks.push(base64.slice(offset, offset + D1_CHUNK_B64_CHARS));
+            }
+            await env.DB.prepare(
+              'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
+            )
+              .bind(
+                id,
+                folder,
+                safeName,
+                verifiedMime,
+                bytes.length,
+                `CHUNKED:${chunks.length}:${chunks[0]}`
+              )
+              .run();
+            for (let i = 1; i < chunks.length; i++) {
+              await env.DB.prepare(
+                'INSERT INTO media_files (id, folder, filename, content_type, size_bytes, data_base64) VALUES (?, ?, ?, ?, ?, ?)'
+              )
+                .bind(`${id}_p${i}`, folder, safeName, verifiedMime, 0, chunks[i])
+                .run();
+            }
+          }
 
           await logSecurityEvent(env, {
             eventType: 'media_uploaded',
