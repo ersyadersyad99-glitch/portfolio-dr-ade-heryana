@@ -42,6 +42,11 @@ import {
   PublicationCategoryKey,
   PublicationItem,
 } from '../../types/portfolio';
+import {
+  formatLocalizedPeriod,
+  formatLocalizedReadingTime,
+  formatLocalizedTerm,
+} from '../../utils/i18nDisplay';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminMetricsPanel } from './AdminMetricsPanel';
 import { AdminProfilePanel } from './AdminProfilePanel';
@@ -158,10 +163,13 @@ export const AdminPortal: React.FC = () => {
   const [opTitle, setOpTitle] = useState('');
   const [opTitleEn, setOpTitleEn] = useState('');
   const [opSubtitle, setOpSubtitle] = useState('');
+  const [opSubtitleEn, setOpSubtitleEn] = useState('');
   const [opCategory, setOpCategory] = useState('Kebijakan Kesehatan');
   const [opReadingTime, setOpReadingTime] = useState('5 menit baca');
   const [opBody, setOpBody] = useState('');
+  const [opBodyEn, setOpBodyEn] = useState('');
   const [opTakeaways, setOpTakeaways] = useState('');
+  const [opTakeawaysEn, setOpTakeawaysEn] = useState('');
   const [opPublishStatus, setOpPublishStatus] = useState<ContentStatus>('published');
 
   useEffect(() => {
@@ -254,10 +262,13 @@ export const AdminPortal: React.FC = () => {
     setOpTitle('');
     setOpTitleEn('');
     setOpSubtitle('');
+    setOpSubtitleEn('');
     setOpCategory('Kebijakan Kesehatan');
     setOpReadingTime('5 menit baca');
     setOpBody('');
+    setOpBodyEn('');
     setOpTakeaways('');
+    setOpTakeawaysEn('');
     setOpPublishStatus('published');
   };
 
@@ -303,10 +314,13 @@ export const AdminPortal: React.FC = () => {
     setOpTitle(op.title.id);
     setOpTitleEn(op.title.en);
     setOpSubtitle(op.subtitle.id);
+    setOpSubtitleEn(op.subtitle.en);
     setOpCategory(op.category.id);
     setOpReadingTime(op.readingTime.id);
     setOpBody(op.paragraphs.id.join('\n\n'));
+    setOpBodyEn(op.paragraphs.en.join('\n\n'));
     setOpTakeaways(op.keyTakeaways.id.join('\n'));
+    setOpTakeawaysEn(op.keyTakeaways.en.join('\n'));
     setOpPublishStatus(op.status || 'published');
   };
 
@@ -352,8 +366,14 @@ export const AdminPortal: React.FC = () => {
     const item: OngoingActivity = {
       id: editingActId || `act-${Date.now()}`,
       title: { id: actTitle.trim(), en: actTitleEn.trim() || actTitle.trim() },
-      category: { id: actCategory.trim(), en: actCategory.trim() },
-      period: { id: actPeriod.trim(), en: actPeriod.trim() },
+      category: {
+        id: actCategory.trim(),
+        en: formatLocalizedTerm(actCategory.trim(), 'en'),
+      },
+      period: {
+        id: actPeriod.trim(),
+        en: formatLocalizedPeriod(actPeriod.trim(), 'en'),
+      },
       partner: { id: actPartner.trim(), en: actPartner.trim() },
       description: { id: actDesc.trim(), en: actDescEn.trim() || actDesc.trim() },
       statusNote: {
@@ -449,28 +469,57 @@ export const AdminPortal: React.FC = () => {
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean);
+    const paragraphsEn = opBodyEn.trim()
+      ? opBodyEn
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter(Boolean)
+      : paragraphs;
     const takeaways = opTakeaways
       .split('\n')
       .map((t) => t.trim())
       .filter(Boolean);
-    const dateLabel = new Date().toLocaleDateString('id-ID', {
+    const takeawaysEn = opTakeawaysEn.trim()
+      ? opTakeawaysEn
+          .split('\n')
+          .map((t) => t.trim())
+          .filter(Boolean)
+      : takeaways;
+    const dateLabelId = new Date().toLocaleDateString('id-ID', {
       day: 'numeric',
       month: 'long',
+      year: 'numeric',
+    });
+    const dateLabelEn = new Date().toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
       year: 'numeric',
     });
 
     const item: OpinionArticle = {
       id: editingOpId || `op-${Date.now()}`,
       title: { id: opTitle.trim(), en: opTitleEn.trim() || opTitle.trim() },
-      subtitle: { id: opSubtitle.trim(), en: opSubtitle.trim() },
-      category: { id: opCategory.trim(), en: opCategory.trim() },
-      date: { id: dateLabel, en: dateLabel },
-      readingTime: { id: opReadingTime.trim(), en: opReadingTime.trim() },
-      excerpt: { id: paragraphs[0] || opSubtitle.trim(), en: paragraphs[0] || opSubtitle.trim() },
-      paragraphs: { id: paragraphs, en: paragraphs },
+      subtitle: { id: opSubtitle.trim(), en: opSubtitleEn.trim() || opSubtitle.trim() },
+      category: {
+        id: opCategory.trim(),
+        en: formatLocalizedTerm(opCategory.trim(), 'en'),
+      },
+      date: { id: dateLabelId, en: dateLabelEn },
+      readingTime: {
+        id: formatLocalizedReadingTime(opReadingTime.trim(), 'id'),
+        en: formatLocalizedReadingTime(opReadingTime.trim(), 'en'),
+      },
+      excerpt: {
+        id: paragraphs[0] || opSubtitle.trim(),
+        en: paragraphsEn[0] || opSubtitleEn.trim() || opSubtitle.trim(),
+      },
+      paragraphs: { id: paragraphs, en: paragraphsEn },
       keyTakeaways: {
         id: takeaways.length > 0 ? takeaways : [opSubtitle.trim() || opTitle.trim()],
-        en: takeaways.length > 0 ? takeaways : [opSubtitle.trim() || opTitle.trim()],
+        en:
+          takeawaysEn.length > 0
+            ? takeawaysEn
+            : [opSubtitleEn.trim() || opTitleEn.trim() || opSubtitle.trim() || opTitle.trim()],
       },
       status,
     };
@@ -1405,10 +1454,21 @@ export const AdminPortal: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold">Subjudul Singkat</label>
+                <label className="block text-xs font-semibold">Subjudul Singkat (ID)</label>
                 <input
                   value={opSubtitle}
                   onChange={(e) => setOpSubtitle(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">
+                  Subtitle (English — Opsional)
+                </label>
+                <input
+                  value={opSubtitleEn}
+                  onChange={(e) => setOpSubtitleEn(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -1446,11 +1506,11 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Isi Artikel * (pisahkan paragraf dengan baris kosong)
+                  Isi Artikel (ID) * (pisahkan paragraf dengan baris kosong)
                 </label>
                 <textarea
                   required
-                  rows={6}
+                  rows={5}
                   value={opBody}
                   onChange={(e) => setOpBody(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
@@ -1459,12 +1519,37 @@ export const AdminPortal: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold">
-                  Poin Kunci (satu poin per baris, opsional)
+                  Article Body (English — Opsional)
+                </label>
+                <textarea
+                  rows={4}
+                  value={opBodyEn}
+                  onChange={(e) => setOpBodyEn(e.target.value)}
+                  placeholder="Optional English paragraphs (blank line between paragraphs)"
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">
+                  Poin Kunci (ID, satu poin per baris, opsional)
                 </label>
                 <textarea
                   rows={3}
                   value={opTakeaways}
                   onChange={(e) => setOpTakeaways(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold">
+                  Key Takeaways (English, one per line — Opsional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={opTakeawaysEn}
+                  onChange={(e) => setOpTakeawaysEn(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>

@@ -10,6 +10,7 @@ import {
   ProfileDataPayload,
 } from '../services/profileApi';
 import { ProfileSortMode, sortProfileItems } from '../utils/profileSort';
+import { formatLocalizedPeriod, formatLocalizedTerm } from '../utils/i18nDisplay';
 import { SEO } from './SEO';
 import {
   InteractiveHeading,
@@ -226,7 +227,7 @@ export const Profile: React.FC = () => {
                     <p className="mt-1 text-sm text-[#57534E]">{t(edu.institution)}</p>
                   </div>
                   <span className="inline-flex shrink-0 self-start rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1 text-xs font-semibold text-[#0B1F2A]">
-                    {edu.period}
+                    {formatLocalizedPeriod(edu.period, lang)}
                   </span>
                 </div>
 
@@ -293,7 +294,7 @@ export const Profile: React.FC = () => {
                         {t(exp.role)}
                       </h3>
                       <span className="rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#57534E]">
-                        {t(exp.type)}
+                        {formatLocalizedTerm(t(exp.type), lang)}
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-medium text-[#B89552]">
@@ -301,7 +302,7 @@ export const Profile: React.FC = () => {
                     </p>
                   </div>
                   <span className="inline-flex shrink-0 self-start rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1 text-xs font-semibold text-[#0B1F2A]">
-                    {t(exp.period)}
+                    {formatLocalizedPeriod(t(exp.period), lang)}
                   </span>
                 </div>
 
@@ -351,7 +352,7 @@ export const Profile: React.FC = () => {
                       {t(cert.title)}
                     </h3>
                     <span className="shrink-0 rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-2.5 py-0.5 text-xs font-semibold text-[#0B1F2A]">
-                      {cert.year}
+                      {formatLocalizedPeriod(cert.year, lang)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
@@ -404,7 +405,7 @@ export const Profile: React.FC = () => {
                 className="luxury-card-hover rounded-xl border border-[#E7E2D8] bg-white p-6 sm:p-7"
               >
                 <span className="inline-flex items-center rounded-full border border-[#B89552]/40 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold tracking-wider text-[#0B1F2A]">
-                  {award.year}
+                  {formatLocalizedPeriod(award.year, lang)}
                 </span>
                 <h3 className="font-editorial mt-4 text-2xl leading-snug font-semibold text-[#141413]">
                   {t(award.title)}

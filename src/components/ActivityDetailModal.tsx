@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Building2, Calendar, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { OngoingActivity } from '../types/portfolio';
+import { formatLocalizedPeriod, formatLocalizedTerm } from '../utils/i18nDisplay';
 import { ActivityProgressBadge } from './ActivityProgressBadge';
 import { LUXURY_EASE } from './MotionPrimitives';
 
@@ -16,7 +17,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
   activity,
   onClose,
 }) => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
 
   useEffect(() => {
     if (!activity) return;
@@ -79,7 +80,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
-                    {t(activity.category)}
+                    {formatLocalizedTerm(t(activity.category), lang)}
                   </span>
                   <ActivityProgressBadge status={activity.progressStatus} variant="pill" />
                 </div>
@@ -110,7 +111,7 @@ export const ActivityDetailModal: React.FC<ActivityDetailModalProps> = ({
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#57534E]">
                   <Calendar className="h-3.5 w-3.5 text-[#B89552]" />
-                  {t(activity.period)}
+                  {formatLocalizedPeriod(t(activity.period), lang)}
                 </span>
               </div>
 

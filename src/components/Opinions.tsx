@@ -7,10 +7,11 @@ import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { OpinionArticle } from '../types/portfolio';
+import { formatLocalizedReadingTime, formatLocalizedTerm } from '../utils/i18nDisplay';
 import { LUXURY_EASE } from './MotionPrimitives';
 
 export const Opinions: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { opinions } = useContent();
   const [selectedArticle, setSelectedArticle] = useState<OpinionArticle | null>(null);
 
@@ -43,7 +44,7 @@ export const Opinions: React.FC = () => {
         >
           <div className="flex flex-wrap items-center gap-3 text-xs text-[#57534E]">
             <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 font-semibold text-[#0B1F2A]">
-              {t(article.category)}
+              {formatLocalizedTerm(t(article.category), lang)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5 text-[#B89552]" />
@@ -51,7 +52,7 @@ export const Opinions: React.FC = () => {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-[#B89552]" />
-              {t(article.readingTime)}
+              {formatLocalizedReadingTime(t(article.readingTime), lang)}
             </span>
           </div>
 
@@ -96,10 +97,10 @@ export const Opinions: React.FC = () => {
                 <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E7E2D8] bg-[#FBF9F5]/95 px-6 py-4 backdrop-blur-xs">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F2A]">
                     <BookOpen className="h-4 w-4 text-[#B89552]" />
-                    <span>{t(selectedArticle.category)}</span>
+                    <span>{formatLocalizedTerm(t(selectedArticle.category), lang)}</span>
                     <span className="text-[#E7E2D8]">•</span>
                     <span className="font-normal text-[#57534E]">
-                      {t(selectedArticle.readingTime)}
+                      {formatLocalizedReadingTime(t(selectedArticle.readingTime), lang)}
                     </span>
                   </div>
                   <button

@@ -24,6 +24,7 @@ import { SEO } from './SEO';
 import { ActivityProgressBadge } from './ActivityProgressBadge';
 import { ActivityDetailModal } from './ActivityDetailModal';
 import { OngoingActivity } from '../types/portfolio';
+import { formatLocalizedPeriod, formatLocalizedTerm } from '../utils/i18nDisplay';
 import { InteractiveHeading, LUXURY_EASE, Reveal } from './MotionPrimitives';
 
 interface FormState {
@@ -42,7 +43,7 @@ interface FormErrors {
 }
 
 export const ActivitiesContact: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { activities } = useContent();
   const [selectedActivity, setSelectedActivity] = useState<OngoingActivity | null>(null);
   const [form, setForm] = useState<FormState>({
@@ -196,7 +197,7 @@ export const ActivitiesContact: React.FC = () => {
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="rounded-full border border-[#B89552]/35 bg-[#F6EFE2] px-3 py-0.5 text-xs font-semibold text-[#0B1F2A]">
-                    {t(activity.category)}
+                    {formatLocalizedTerm(t(activity.category), lang)}
                   </span>
                   <ActivityProgressBadge status={activity.progressStatus} variant="pill" />
                 </div>
@@ -213,7 +214,9 @@ export const ActivitiesContact: React.FC = () => {
               <div className="mt-5 flex items-end justify-between gap-3 border-t border-[#E7E2D8]/80 pt-4 text-xs">
                 <div>
                   <p className="font-semibold text-[#0B1F2A]">{t(activity.partner)}</p>
-                  <p className="mt-1 font-semibold text-[#B89552]">{t(activity.period)}</p>
+                  <p className="mt-1 font-semibold text-[#B89552]">
+                    {formatLocalizedPeriod(t(activity.period), lang)}
+                  </p>
                 </div>
                 <button
                   type="button"
