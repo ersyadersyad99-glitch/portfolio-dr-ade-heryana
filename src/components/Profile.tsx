@@ -10,7 +10,11 @@ import {
   ProfileDataPayload,
 } from '../services/profileApi';
 import { ProfileSortMode, sortProfileItems } from '../utils/profileSort';
-import { formatLocalizedPeriod, formatLocalizedTerm } from '../utils/i18nDisplay';
+import {
+  formatLocalizedInstitution,
+  formatLocalizedPeriod,
+  formatLocalizedTerm,
+} from '../utils/i18nDisplay';
 import { SEO } from './SEO';
 import {
   InteractiveHeading,
@@ -224,7 +228,9 @@ export const Profile: React.FC = () => {
                       {t(edu.degree)}
                     </h3>
                     <p className="mt-1 text-sm font-medium text-[#B89552]">{t(edu.field)}</p>
-                    <p className="mt-1 text-sm text-[#57534E]">{t(edu.institution)}</p>
+                    <p className="mt-1 text-sm text-[#57534E]">
+                      {formatLocalizedInstitution(t(edu.institution), lang)}
+                    </p>
                   </div>
                   <span className="inline-flex shrink-0 self-start rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1 text-xs font-semibold text-[#0B1F2A]">
                     {formatLocalizedPeriod(edu.period, lang)}
@@ -298,7 +304,7 @@ export const Profile: React.FC = () => {
                       </span>
                     </div>
                     <p className="mt-1 text-sm font-medium text-[#B89552]">
-                      {t(exp.institution)}
+                      {formatLocalizedInstitution(t(exp.institution), lang)}
                     </p>
                   </div>
                   <span className="inline-flex shrink-0 self-start rounded-full border border-[#E7E2D8] bg-[#FBF9F5] px-3.5 py-1 text-xs font-semibold text-[#0B1F2A]">
@@ -356,7 +362,7 @@ export const Profile: React.FC = () => {
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#57534E]">
-                    {t(cert.issuer)}
+                    {formatLocalizedInstitution(t(cert.issuer), lang)}
                   </p>
                 </div>
                 {cert.credentialCode && (
@@ -411,7 +417,7 @@ export const Profile: React.FC = () => {
                   {t(award.title)}
                 </h3>
                 <p className="mt-1.5 text-xs font-semibold text-[#B89552]">
-                  {t(award.institution)}
+                  {formatLocalizedInstitution(t(award.institution), lang)}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-[#57534E]">
                   {t(award.description)}

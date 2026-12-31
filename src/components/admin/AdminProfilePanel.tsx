@@ -23,6 +23,7 @@ import {
   updateAdminProfile,
 } from '../../services/profileApi';
 import { ProfileSortMode, sortProfileItems } from '../../utils/profileSort';
+import { formatLocalizedInstitution } from '../../utils/i18nDisplay';
 
 type ProfileSubTab = 'education' | 'experience' | 'certifications' | 'awards';
 
@@ -186,7 +187,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
       id: editEduId || `edu-${Date.now()}`,
       degree: { id: eduDegree.trim(), en: eduDegreeEn.trim() || eduDegree.trim() },
       field: { id: eduField.trim() || eduDegree.trim(), en: eduFieldEn.trim() || eduField.trim() || eduDegree.trim() },
-      institution: { id: eduInst.trim(), en: eduInstEn.trim() || eduInst.trim() },
+      institution: {
+        id: eduInst.trim(),
+        en: eduInstEn.trim() || formatLocalizedInstitution(eduInst.trim(), 'en'),
+      },
       period: eduPeriod.trim() || '2026',
       ...(eduDissertation.trim()
         ? {
@@ -218,7 +222,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
     const item: ExperienceItem = {
       id: editExpId || `exp-${Date.now()}`,
       role: { id: expRole.trim(), en: expRoleEn.trim() || expRole.trim() },
-      institution: { id: expInst.trim(), en: expInstEn.trim() || expInst.trim() },
+      institution: {
+        id: expInst.trim(),
+        en: expInstEn.trim() || formatLocalizedInstitution(expInst.trim(), 'en'),
+      },
       period: { id: periodId, en: periodEn },
       type: { id: expType.trim() || 'Akademik', en: expTypeEn.trim() || expType.trim() || 'Academic' },
       description: { id: expDesc.trim(), en: expDescEn.trim() || expDesc.trim() },
@@ -239,7 +246,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
     const item: CertificationItem = {
       id: editCertId || `cert-${Date.now()}`,
       title: { id: certTitle.trim(), en: certTitleEn.trim() || certTitle.trim() },
-      issuer: { id: certIssuer.trim(), en: certIssuerEn.trim() || certIssuer.trim() },
+      issuer: {
+        id: certIssuer.trim(),
+        en: certIssuerEn.trim() || formatLocalizedInstitution(certIssuer.trim(), 'en'),
+      },
       year: certYear.trim() || String(new Date().getFullYear()),
       ...(certCode.trim() ? { credentialCode: certCode.trim() } : {}),
     };
@@ -260,7 +270,10 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
       id: editAwdId || `awd-${Date.now()}`,
       year: awdYear.trim() || String(new Date().getFullYear()),
       title: { id: awdTitle.trim(), en: awdTitleEn.trim() || awdTitle.trim() },
-      institution: { id: awdInst.trim(), en: awdInstEn.trim() || awdInst.trim() },
+      institution: {
+        id: awdInst.trim(),
+        en: awdInstEn.trim() || formatLocalizedInstitution(awdInst.trim(), 'en'),
+      },
       description: { id: awdDesc.trim(), en: awdDescEn.trim() || awdDesc.trim() },
     };
     const nextList = editAwdId
@@ -439,6 +452,11 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
                     {item.degree.id} — {item.field.id}
                   </h4>
                   <p className="text-xs font-medium text-[#141413]">{item.institution.id}</p>
+                  {item.institution.en && item.institution.en !== item.institution.id && (
+                    <p className="text-[11px] text-[#57534E]">
+                      EN: {formatLocalizedInstitution(item.institution.en, 'en')}
+                    </p>
+                  )}
                   {item.dissertation?.id && (
                     <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">{item.dissertation.id}</p>
                   )}
@@ -555,6 +573,11 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
                   </span>
                   <h4 className="font-editorial text-lg font-semibold text-[#0B1F2A]">{item.role.id}</h4>
                   <p className="text-xs font-medium text-[#141413]">{item.institution.id}</p>
+                  {item.institution.en && item.institution.en !== item.institution.id && (
+                    <p className="text-[11px] text-[#57534E]">
+                      EN: {formatLocalizedInstitution(item.institution.en, 'en')}
+                    </p>
+                  )}
                   <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">{item.description.id}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -751,6 +774,11 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
                   <span className="text-[11px] font-semibold text-[#B89552]">{item.year}</span>
                   <h4 className="font-editorial text-lg font-semibold text-[#0B1F2A]">{item.title.id}</h4>
                   <p className="text-xs font-medium text-[#141413]">{item.institution.id}</p>
+                  {item.institution.en && item.institution.en !== item.institution.id && (
+                    <p className="text-[11px] text-[#57534E]">
+                      EN: {formatLocalizedInstitution(item.institution.en, 'en')}
+                    </p>
+                  )}
                   <p className="mt-1 line-clamp-2 text-xs text-[#57534E]">{item.description.id}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">

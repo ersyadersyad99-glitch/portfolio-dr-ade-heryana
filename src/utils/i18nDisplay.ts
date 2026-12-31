@@ -55,3 +55,32 @@ export function formatLocalizedReadingTime(raw: string, lang: Language): string 
   }
   return raw.replace(/min\s*read/gi, 'menit baca');
 }
+
+const INSTITUTION_ID_TO_EN_RULES: [RegExp, string][] = [
+  [
+    /Kementerian\s+Koordinasi\s+Pembangunan\s+Manusia\s+dan\s+Kesejahteraan/gi,
+    'Coordinating Ministry for Human Development and Cultural Affairs',
+  ],
+  [
+    /Kementerian\s+Koordinator\s+Bidang\s+Pembangunan\s+Manusia\s+dan\s+Kebudayaan/gi,
+    'Coordinating Ministry for Human Development and Cultural Affairs',
+  ],
+  [/Fakultas\s+Kesehatan\s+Masyarakat/gi, 'Faculty of Public Health'],
+  [/Kementerian\s+Kesehatan\s+RI/gi, 'Ministry of Health of the Republic of Indonesia'],
+  [/Kementerian\s+Perindustrian\s+RI/gi, 'Ministry of Industry of the Republic of Indonesia'],
+  [/Badan\s+Riset\s+dan\s+Inovasi\s+Nasional/gi, 'National Research and Innovation Agency'],
+  [/Klinik\s+Asma\s*&\s*Alergi\s+Dr\.\s*Indrajana/gi, 'Dr. Indrajana Asthma & Allergy Clinic'],
+];
+
+/**
+ * Normalizes common Indonesian institution names when viewed in English
+ * if the saved EN value still contains the Indonesian phrase.
+ */
+export function formatLocalizedInstitution(raw: string, lang: Language): string {
+  if (!raw || lang !== 'en') return raw;
+  let result = raw;
+  for (const [pattern, replacement] of INSTITUTION_ID_TO_EN_RULES) {
+    result = result.replace(pattern, replacement);
+  }
+  return result;
+}
