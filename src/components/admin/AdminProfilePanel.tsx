@@ -213,11 +213,13 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
   const handleSaveExp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!expRole.trim() || !expInst.trim()) return;
+    const periodId = expPeriod.trim() || '2026';
+    const periodEn = periodId.replace(/sekarang/gi, 'Present');
     const item: ExperienceItem = {
       id: editExpId || `exp-${Date.now()}`,
       role: { id: expRole.trim(), en: expRoleEn.trim() || expRole.trim() },
       institution: { id: expInst.trim(), en: expInstEn.trim() || expInst.trim() },
-      period: { id: expPeriod.trim() || '2026', en: expPeriod.trim() || '2026' },
+      period: { id: periodId, en: periodEn },
       type: { id: expType.trim() || 'Akademik', en: expTypeEn.trim() || expType.trim() || 'Academic' },
       description: { id: expDesc.trim(), en: expDescEn.trim() || expDesc.trim() },
     };
@@ -504,13 +506,17 @@ export const AdminProfilePanel: React.FC<AdminProfilePanelProps> = ({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold">Institusi *</label>
+                <label className="block text-xs font-semibold">Institusi (ID) *</label>
                 <input required value={expInst} onChange={(e) => setExpInst(e.target.value)} className={inputCls} />
               </div>
               <div>
                 <label className="block text-xs font-semibold">Periode *</label>
                 <input required value={expPeriod} onChange={(e) => setExpPeriod(e.target.value)} placeholder="2025 – Sekarang" className={inputCls} />
               </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold">Institution (EN — Opsional, kosongkan agar ikut ID)</label>
+              <input value={expInstEn} onChange={(e) => setExpInstEn(e.target.value)} placeholder="Optional English institution name" className={inputCls} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
