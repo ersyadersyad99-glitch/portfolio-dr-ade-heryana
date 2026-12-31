@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Award, BadgeCheck, Briefcase, GraduationCap } from 'lucide-react';
+import { ArrowUpDown, Award, BadgeCheck, Briefcase, GraduationCap } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
@@ -9,6 +9,7 @@ import {
   fetchPublicProfile,
   ProfileDataPayload,
 } from '../services/profileApi';
+import { ProfileSortMode, sortProfileItems } from '../utils/profileSort';
 import { SEO } from './SEO';
 import {
   InteractiveHeading,
@@ -20,8 +21,9 @@ import {
 type ProfileSectionFilter = 'all' | 'education' | 'experience' | 'certifications' | 'awards';
 
 export const Profile: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [activeSection, setActiveSection] = useState<ProfileSectionFilter>('all');
+  const [sortMode, setSortMode] = useState<ProfileSortMode>('newest');
   const [profileData, setProfileData] = useState<ProfileDataPayload>(DEFAULT_PROFILE_DATA);
 
   useEffect(() => {
@@ -34,12 +36,50 @@ export const Profile: React.FC = () => {
     };
   }, []);
 
-  const {
-    education: EDUCATION_LIST,
-    experience: EXPERIENCE_LIST,
-    certifications: CERTIFICATION_LIST,
-    awards: AWARD_LIST,
-  } = profileData;
+  const EDUCATION_LIST = useMemo(
+    () =>
+      sortProfileItems(
+        profileData.education,
+        sortMode,
+        (i) => i.period,
+        (i) => i.degree[lang],
+        lang
+      ),
+    [profileData.education, sortMode, lang]
+  );
+  const EXPERIENCE_LIST = useMemo(
+    () =>
+      sortProfileItems(
+        profileData.experience,
+        sortMode,
+        (i) => i.period[lang],
+        (i) => i.role[lang],
+        lang
+      ),
+    [profileData.experience, sortMode, lang]
+  );
+  const CERTIFICATION_LIST = useMemo(
+    () =>
+      sortProfileItems(
+        profileData.certifications,
+        sortMode,
+        (i) => i.year,
+        (i) => i.title[lang],
+        lang
+      ),
+    [profileData.certifications, sortMode, lang]
+  );
+  const AWARD_LIST = useMemo(
+    () =>
+      sortProfileItems(
+        profileData.awards,
+        sortMode,
+        (i) => i.year,
+        (i) => i.title[lang],
+        lang
+      ),
+    [profileData.awards, sortMode, lang]
+  );
 
   const sectionTabs: { id: ProfileSectionFilter; label: string }[] = [
     { id: 'all', label: t(UI_TRANSLATIONS.profile.filterAll) },
@@ -77,39 +117,63 @@ export const Profile: React.FC = () => {
           {t(PROFILE_META.extendedBio)}
         </p>
 
-        {/* Section Filter Pills */}
-        <div
-          className="mt-8 flex flex-wrap gap-2"
-          role="tablist"
-          aria-label={t(UI_TRANSLATIONS.profile.heading)}
-        >
-          {sectionTabs.map((tab) => {
-            const isActive = activeSection === tab.id;
-            return (
-              <motion.button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                whileTap={{ scale: 0.96 }}
-                onClick={() => setActiveSection(tab.id)}
-                className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  isActive
-                    ? 'text-[#FBF9F5]'
-                    : 'border border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#B89552]/60 hover:text-[#141413]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="profileLuxuryTab"
-                    transition={SPRING_SNAPPY}
-                    className="absolute inset-0 rounded-full bg-[#0B1F2A]"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </motion.button>
-            );
-          })}
+        {/* Section Filter Pills & Sort Control */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label={t(UI_TRANSLATIONS.profile.heading)}
+          >
+            {sectionTabs.map((tab) => {
+              const isActive = activeSection === tab.id;
+              return (
+                <motion.button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setActiveSection(tab.id)}
+                  className={`relative rounded-full px-4 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                    isActive
+                      ? 'text-[#FBF9F5]'
+                      : 'border border-[#E7E2D8] bg-white text-[#57534E] hover:border-[#B89552]/60 hover:text-[#141413]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="profileLuxuryTab"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-[#0B1F2A]"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#E7E2D8] bg-white px-3.5 py-1.5">
+            <ArrowUpDown className="h-3.5 w-3.5 text-[#B89552]" />
+            <label htmlFor="public-profile-sort" className="text-xs font-medium text-[#57534E]">
+              {t({ id: 'Urutkan:', en: 'Sort:' })}
+            </label>
+            <select
+              id="public-profile-sort"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as ProfileSortMode)}
+              className="bg-transparent text-xs font-semibold text-[#0B1F2A] focus:outline-none"
+            >
+              <option value="newest">
+                {t({ id: 'Terbaru → Terlama', en: 'Newest → Oldest' })}
+              </option>
+              <option value="oldest">
+                {t({ id: 'Terlama → Terbaru', en: 'Oldest → Newest' })}
+              </option>
+              <option value="az">{t({ id: 'Abjad A → Z', en: 'A → Z' })}</option>
+              <option value="za">{t({ id: 'Abjad Z → A', en: 'Z → A' })}</option>
+            </select>
+          </div>
         </div>
       </header>
 
