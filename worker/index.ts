@@ -1167,6 +1167,22 @@ export default {
         });
       }
 
+      // 1c. Public Profile & Achievements data (from D1 site_settings, falls back to default CV if unset)
+      if (pathname === '/api/profile' && request.method === 'GET') {
+        if (!env.DB) return jsonResponse({ source: 'default', data: null });
+        try {
+          const row = await env.DB.prepare(
+            "SELECT value_json FROM site_settings WHERE key = 'profile_data'"
+          ).first();
+          if (row && typeof row.value_json === 'string') {
+            return jsonResponse({ source: 'd1', data: JSON.parse(row.value_json) });
+          }
+        } catch {
+          // Gracefully fall back if site_settings table is not initialized
+        }
+        return jsonResponse({ source: 'default', data: null });
+      }
+
       // 2. Serve uploaded media strictly from Cloudflare D1 (NO R2)
       if (
         pathname.startsWith('/api/media/d1/') &&
@@ -1607,6 +1623,122 @@ export default {
 
           await logSecurityEvent(env, {
             eventType: 'metrics_updated',
+            actor: admin.email,
+            ipHash,
+            path: pathname,
+            statusCode: 200,
+          });
+          return jsonResponse({ ok: true });
+        }
+
+        // Admin Profile & Achievements (GET & PUT stored in D1 site_settings key='profile_data')
+        if (pathname === '/api/admin/profile' && request.method === 'GET') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          try {
+            const row = await env.DB.prepare(
+              "SELECT value_json FROM site_settings WHERE key = 'profile_data'"
+            ).first();
+            if (row && typeof row.value_json === 'string') {
+              return jsonResponse({ source: 'd1', data: JSON.parse(row.value_json) });
+            }
+          } catch {
+            // Return null so admin UI loads CV baseline
+          }
+          return jsonResponse({ source: 'default', data: null });
+        }
+
+        if (pathname === '/api/admin/profile' && request.method === 'PUT') {
+          if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
+          const parsedBody = await readJsonBody(request, 256 * 1024);
+          if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status);
+
+          const body = parsedBody.data;
+          if (
+            !Array.isArray(body.education) ||
+            !Array.isArray(body.experience) ||
+            !Array.isArray(body.certifications) ||
+            !Array.isArray(body.awards)
+          ) {
+            return jsonResponse({ error: 'Struktur data Profil & Prestasi tidak valid.' }, 400);
+          }
+
+          const sanitizeEdu = body.education.slice(0, 40).map((item: unknown, idx: number) => {
+            const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            const diss = localizedField(r.dissertation, 1000);
+            const hon = localizedField(r.honors, 300);
+            return {
+              id: strField(r.id, 60, `edu-${idx + 1}`),
+              degree: localizedField(r.degree, 240),
+              field: localizedField(r.field, 240),
+              institution: localizedField(r.institution, 240),
+              period: strField(r.period, 60),
+              ...(diss.id ? { dissertation: diss } : {}),
+              ...(hon.id ? { honors: hon } : {}),
+            };
+          });
+
+          const sanitizeExp = body.experience.slice(0, 50).map((item: unknown, idx: number) => {
+            const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            return {
+              id: strField(r.id, 60, `exp-${idx + 1}`),
+              role: localizedField(r.role, 240),
+              institution: localizedField(r.institution, 240),
+              period: localizedField(r.period, 80),
+              type: localizedField(r.type, 80),
+              description: localizedField(r.description, 1500),
+            };
+          });
+
+          const sanitizeCert = body.certifications.slice(0, 60).map((item: unknown, idx: number) => {
+            const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            const code = strField(r.credentialCode, 100);
+            return {
+              id: strField(r.id, 60, `cert-${idx + 1}`),
+              title: localizedField(r.title, 240),
+              issuer: localizedField(r.issuer, 240),
+              year: strField(r.year, 40),
+              ...(code ? { credentialCode: code } : {}),
+            };
+          });
+
+          const sanitizeAwd = body.awards.slice(0, 50).map((item: unknown, idx: number) => {
+            const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+            return {
+              id: strField(r.id, 60, `awd-${idx + 1}`),
+              year: strField(r.year, 40),
+              title: localizedField(r.title, 240),
+              institution: localizedField(r.institution, 240),
+              description: localizedField(r.description, 1500),
+            };
+          });
+
+          const sanitizedPayload = {
+            education: sanitizeEdu,
+            experience: sanitizeExp,
+            certifications: sanitizeCert,
+            awards: sanitizeAwd,
+          };
+
+          try {
+            await env.DB.prepare(
+              `INSERT INTO site_settings (key, value_json, updated_at)
+               VALUES ('profile_data', ?, datetime('now'))
+               ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = datetime('now')`
+            )
+              .bind(JSON.stringify(sanitizedPayload))
+              .run();
+          } catch {
+            return jsonResponse(
+              {
+                error:
+                  'Tabel site_settings belum tersedia. Jalankan migrasi 0004_site_metrics.sql terlebih dahulu.',
+              },
+              503
+            );
+          }
+
+          await logSecurityEvent(env, {
+            eventType: 'profile_updated',
             actor: admin.email,
             ipHash,
             path: pathname,

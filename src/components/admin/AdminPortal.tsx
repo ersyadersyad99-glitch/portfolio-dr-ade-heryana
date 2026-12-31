@@ -15,6 +15,7 @@ import {
   EyeOff,
   Feather,
   FileUp,
+  GraduationCap,
   Image as ImageIcon,
   Lock,
   LogOut,
@@ -43,8 +44,9 @@ import {
 } from '../../types/portfolio';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminMetricsPanel } from './AdminMetricsPanel';
+import { AdminProfilePanel } from './AdminProfilePanel';
 
-type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions' | 'metrics';
+type AdminTab = 'analytics' | 'activities' | 'publications' | 'opinions' | 'profile' | 'metrics';
 type StatusFilter = 'all' | ContentStatus;
 
 const PROGRESS_BADGE: Record<ActivityProgressStatus, { label: string; cls: string }> = {
@@ -648,6 +650,11 @@ export const AdminPortal: React.FC = () => {
       count: adminOpinions.length,
     },
     {
+      id: 'profile',
+      label: 'Profil & Prestasi',
+      icon: <GraduationCap className="h-4 w-4" />,
+    },
+    {
       id: 'metrics',
       label: 'Metrik Akademik',
       icon: <Award className="h-4 w-4" />,
@@ -732,7 +739,7 @@ export const AdminPortal: React.FC = () => {
         </div>
 
         {/* Search & Status Filter Bar for CMS Tabs */}
-        {activeTab !== 'analytics' && (
+        {activeTab !== 'analytics' && activeTab !== 'metrics' && activeTab !== 'profile' && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E2D8] bg-white p-3.5">
             <div className="relative min-w-[220px] flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#57534E]/60" />
@@ -768,6 +775,10 @@ export const AdminPortal: React.FC = () => {
 
         {activeTab === 'metrics' && (
           <AdminMetricsPanel onNotify={notify} onAuthExpired={handleApiError} />
+        )}
+
+        {activeTab === 'profile' && (
+          <AdminProfilePanel onNotify={notify} onAuthExpired={handleApiError} />
         )}
 
         {/* TAB 2: ACTIVITIES */}

@@ -1,15 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Award, BadgeCheck, Briefcase, GraduationCap } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import {
-  AWARD_LIST,
-  CERTIFICATION_LIST,
-  EDUCATION_LIST,
-  EXPERIENCE_LIST,
-  PROFILE_META,
-} from '../data/profile';
+import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
+import {
+  DEFAULT_PROFILE_DATA,
+  fetchPublicProfile,
+  ProfileDataPayload,
+} from '../services/profileApi';
 import { SEO } from './SEO';
 import {
   InteractiveHeading,
@@ -23,6 +22,24 @@ type ProfileSectionFilter = 'all' | 'education' | 'experience' | 'certifications
 export const Profile: React.FC = () => {
   const { t } = useLanguage();
   const [activeSection, setActiveSection] = useState<ProfileSectionFilter>('all');
+  const [profileData, setProfileData] = useState<ProfileDataPayload>(DEFAULT_PROFILE_DATA);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPublicProfile().then((data) => {
+      if (active) setProfileData(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const {
+    education: EDUCATION_LIST,
+    experience: EXPERIENCE_LIST,
+    certifications: CERTIFICATION_LIST,
+    awards: AWARD_LIST,
+  } = profileData;
 
   const sectionTabs: { id: ProfileSectionFilter; label: string }[] = [
     { id: 'all', label: t(UI_TRANSLATIONS.profile.filterAll) },
