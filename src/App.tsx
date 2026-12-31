@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -10,6 +10,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { LanguageProvider } from './context/LanguageContext';
 import { ContentProvider, useContent } from './context/ContentContext';
 import { trackVisitorEvent } from './services/cmsApi';
+import { getBaseRoute } from './utils/i18nRoutes';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Home } from './components/Home';
@@ -24,8 +25,13 @@ import { LUXURY_EASE, ScrollProgressBar } from './components/MotionPrimitives';
 const RouteEffects: React.FC = () => {
   const { pathname } = useLocation();
   const { refreshContent } = useContent();
+  const prevBaseRef = useRef<string>(getBaseRoute(pathname));
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const currentBase = getBaseRoute(pathname);
+    if (prevBaseRef.current !== currentBase) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      prevBaseRef.current = currentBase;
+    }
     trackVisitorEvent('page_view', pathname);
     if (!pathname.startsWith('/admin')) {
       void refreshContent();
@@ -62,7 +68,7 @@ const AppShell: React.FC = () => {
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
         <AnimatePresence mode="wait">
           <motion.div
-            key={location.pathname}
+            key={getBaseRoute(location.pathname)}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}

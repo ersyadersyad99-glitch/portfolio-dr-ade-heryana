@@ -41,11 +41,11 @@ const OFFICIAL_SOCIAL_LINKS = [
 
 const APP_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://api.crossref.org https://api.web3forms.com",
+  "connect-src 'self' https://api.crossref.org https://api.web3forms.com https://cloudflareinsights.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

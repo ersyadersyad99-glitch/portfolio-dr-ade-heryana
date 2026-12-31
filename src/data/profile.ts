@@ -73,11 +73,11 @@ export const PROFILE_META: ProfileMeta = {
   ],
   expertise: {
     id: [
-      'Healthcare Management',
-      'Health Policy',
-      'Health System',
-      'Data Management',
-      'System Optimization',
+      'Manajemen Pelayanan Kesehatan',
+      'Kebijakan Kesehatan',
+      'Sistem Kesehatan',
+      'Manajemen Data Kesehatan',
+      'Optimasi Sistem',
     ],
     en: [
       'Healthcare Management',
