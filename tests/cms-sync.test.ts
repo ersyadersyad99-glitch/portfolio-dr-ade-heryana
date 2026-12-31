@@ -37,9 +37,16 @@ function createCmsMockDb(): { db: D1Database; state: CmsMockState } {
     if (sql.includes('FROM media_files WHERE id = ?')) {
       return state.media.get(String(args[0])) ?? null;
     }
-    if (sql.includes('SELECT media_id, pdf_path FROM publications WHERE id = ?')) {
+    if (sql.includes('SELECT media_id, pdf_path') && sql.includes('FROM publications WHERE id = ?')) {
       const row = state.publications.get(String(args[0]));
-      return row ? { media_id: row.media_id ?? '', pdf_path: row.pdf_path ?? '' } : null;
+      return row
+        ? {
+            media_id: row.media_id ?? '',
+            pdf_path: row.pdf_path ?? '',
+            title_id: row.title_id ?? '',
+            title_en: row.title_en ?? '',
+          }
+        : null;
     }
     if (sql.includes('SELECT media_id, photo_url FROM activities WHERE id = ?')) {
       const row = state.activities.get(String(args[0]));

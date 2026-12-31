@@ -1628,7 +1628,11 @@ export default {
             env.DB.prepare(
               `SELECT
                 SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) as total_views,
-                SUM(CASE WHEN event_type = 'pdf_download' THEN 1 ELSE 0 END) as total_downloads,
+                SUM(CASE WHEN event_type = 'pdf_download' AND EXISTS (
+                  SELECT 1 FROM publications p
+                  WHERE p.status = 'published'
+                    AND (p.title_id = analytics_events.target_label OR p.title_en = analytics_events.target_label)
+                ) THEN 1 ELSE 0 END) as total_downloads,
                 SUM(CASE WHEN event_type = 'page_view' AND created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) as views_7d
                FROM analytics_events
                WHERE created_at >= datetime('now', ?)`
@@ -1638,7 +1642,11 @@ export default {
             env.DB.prepare(
               `SELECT substr(created_at, 1, 10) as day,
                 SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) as views,
-                SUM(CASE WHEN event_type = 'pdf_download' THEN 1 ELSE 0 END) as downloads
+                SUM(CASE WHEN event_type = 'pdf_download' AND EXISTS (
+                  SELECT 1 FROM publications p
+                  WHERE p.status = 'published'
+                    AND (p.title_id = analytics_events.target_label OR p.title_en = analytics_events.target_label)
+                ) THEN 1 ELSE 0 END) as downloads
                FROM analytics_events
                WHERE created_at >= datetime('now', ?)
                GROUP BY day ORDER BY day ASC`
@@ -1669,8 +1677,9 @@ export default {
                  AND created_at >= datetime('now', ?)
                  AND EXISTS (
                    SELECT 1 FROM publications p
-                   WHERE p.title_id = analytics_events.target_label
-                      OR p.title_en = analytics_events.target_label
+                   WHERE p.status = 'published'
+                     AND (p.title_id = analytics_events.target_label
+                      OR p.title_en = analytics_events.target_label)
                  )
                GROUP BY target_label ORDER BY downloads DESC LIMIT 6`
             )
@@ -1879,7 +1888,7 @@ export default {
           if (!env.DB) return jsonResponse({ error: 'Database D1 belum dikonfigurasi.' }, 503);
           const id = decodeURIComponent(pathname.replace('/api/admin/publications/', '')).slice(0, 80);
           const existing = await env.DB.prepare(
-            'SELECT media_id, pdf_path FROM publications WHERE id = ?'
+            'SELECT media_id, pdf_path, title_id, title_en FROM publications WHERE id = ?'
           )
             .bind(id)
             .first();
@@ -1887,6 +1896,13 @@ export default {
             strField(existing?.media_id, 80) || extractD1MediaId(strField(existing?.pdf_path, 400));
 
           await env.DB.prepare('DELETE FROM publications WHERE id = ?').bind(id).run();
+          if (existing?.title_id || existing?.title_en) {
+            await env.DB.prepare(
+              "DELETE FROM analytics_events WHERE event_type = 'pdf_download' AND (target_label = ? OR target_label = ?)"
+            )
+              .bind(String(existing.title_id || ''), String(existing.title_en || ''))
+              .run();
+          }
           if (oldMediaId) {
             await cleanupOrphanedMedia(env.DB, oldMediaId);
           }
