@@ -167,7 +167,7 @@ export const Home: React.FC = () => {
             >
               {lang === 'en' ? (
                 <>
-                  <span>Dr. Ade Heryana</span>
+                  <span className="whitespace-nowrap">{PROFILE_META.name}</span>
                   <span className="mt-2 block font-sans text-base font-medium tracking-normal text-[#141413]/85 sm:text-lg">
                     – Public Health Academic, Researcher and Healthcare Consultant
                   </span>
