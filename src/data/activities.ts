@@ -100,8 +100,8 @@ export const ONGOING_ACTIVITIES: OngoingActivity[] = [
       en: 'Faculty of Health Sciences, Universitas Esa Unggul',
     },
     description: {
-      id: 'Memimpin Program Studi Kesehatan Masyarakat (sejak 2025), mengampu perkuliahan Lektor (200), serta bertugas di Komite Etik Mahasiswa Universitas Esa Unggul (sejak 2024).',
-      en: 'Leading the Public Health Department (since 2025), lecturing as Lector (200), and serving on the Universitas Esa Unggul Student Ethics Committee (since 2024).',
+      id: 'Memimpin Program Studi Kesehatan Masyarakat (sejak 2025), mengampu perkuliahan, serta bertugas di Komite Etik Mahasiswa Universitas Esa Unggul (sejak 2024).',
+      en: 'Leading the Public Health Department (since 2025), lecturing, and serving on the Universitas Esa Unggul Student Ethics Committee (since 2024).',
     },
     statusNote: {
       id: 'Aktif Berkelanjutan',

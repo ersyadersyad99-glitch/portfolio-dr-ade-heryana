@@ -28,8 +28,8 @@ export const PROFILE_META: ProfileMeta = {
     en: 'Department of Public Health Sciences — Universitas Esa Unggul',
   },
   bio: {
-    id: 'Akademisi (Lektor 200), peneliti, dan konsultan kesehatan masyarakat dengan kepakaran di bidang Manajemen Pelayanan Kesehatan, Kebijakan Kesehatan, Sistem Kesehatan, Manajemen Data, serta Optimasi Sistem.',
-    en: 'Academic (Lector 200), researcher, and public health consultant specializing in Healthcare Management, Health Policy, Health Systems, Data Management, and System Optimization.',
+    id: 'Akademisi, peneliti, dan konsultan kesehatan masyarakat dengan kepakaran di bidang Manajemen Pelayanan Kesehatan, Kebijakan Kesehatan, Sistem Kesehatan, Manajemen Data, serta Optimasi Sistem.',
+    en: 'Academic, researcher, and public health consultant specializing in Healthcare Management, Health Policy, Health Systems, Data Management, and System Optimization.',
   },
   extendedBio: {
     id: 'Menggabungkan pengalaman lebih dari tiga dekade lintas industri farmasi, diagnostik laboratorium, organisasi masyarakat sipil, penanganan kebencanaan nasional (BNPB), konsultansi data kesehatan masyarakat, hingga kepemimpinan akademik di Universitas Esa Unggul. Berkomitmen menjembatani riset kesehatan masyarakat berbasis data dengan kebijakan publik yang adaptif.',
@@ -40,8 +40,8 @@ export const PROFILE_META: ProfileMeta = {
     en: 'Jakarta, Indonesia',
   },
   roleBadge: {
-    id: 'Lektor (200) · Universitas Esa Unggul',
-    en: 'Lector (200) · Universitas Esa Unggul',
+    id: 'Universitas Esa Unggul',
+    en: 'Universitas Esa Unggul',
   },
   email: 'heryana@esaunggul.ac.id',
   officeHours: {
@@ -330,8 +330,8 @@ export const EXPERIENCE_LIST: ExperienceItem[] = [
   {
     id: 'exp-6',
     role: {
-      id: 'Dosen Ilmu Kesehatan Masyarakat (Lektor 200)',
-      en: 'Public Health Lecturer (Lector 200)',
+      id: 'Dosen Ilmu Kesehatan Masyarakat',
+      en: 'Public Health Lecturer',
     },
     institution: {
       id: 'Universitas Esa Unggul',
