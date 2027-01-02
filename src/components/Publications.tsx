@@ -8,21 +8,43 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  RefreshCw,
   Search,
+  Share2,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useContent } from '../context/ContentContext';
 import { PROFILE_META } from '../data/profile';
 import { UI_TRANSLATIONS } from '../data/translations';
-import { fetchCrossrefPublications } from '../services/crossref';
 import { trackVisitorEvent } from '../services/cmsApi';
 import { PublicationCategoryKey, PublicationItem } from '../types/portfolio';
 import { triggerPublicationDownload } from '../utils/pdfDownload';
 import { LUXURY_EASE, SPRING_SNAPPY } from './MotionPrimitives';
 
 const CATEGORY_KEYS: PublicationCategoryKey[] = ['all', 'journal', 'book', 'module'];
+
+function buildWhatsAppShareUrl(pub: PublicationItem, lang: 'id' | 'en'): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://www.adeheryana-doktor.com';
+  const rawPdf = (pub.pdfPath || '').trim();
+  let shareLink = `${origin}${lang === 'id' ? '/id/karya' : '/karya'}`;
+  if (rawPdf.startsWith('http://') || rawPdf.startsWith('https://')) {
+    shareLink = rawPdf;
+  } else if (rawPdf.startsWith('/')) {
+    shareLink = `${origin}${rawPdf}`;
+  } else if (pub.externalUrl && pub.externalUrl.startsWith('http')) {
+    shareLink = pub.externalUrl;
+  }
+
+  const title = pub.title[lang] || pub.title.id;
+  const text =
+    lang === 'id'
+      ? `Halo, berikut tautan karya ilmiah / modul PDF dari Dr. Ade Heryana, S.St, M.KM:\n\n*${title}* (${pub.year})\n${shareLink}`
+      : `Hello, here is a publication / PDF module by Dr. Ade Heryana, S.St, M.KM:\n\n*${title}* (${pub.year})\n${shareLink}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
 
 export const Publications: React.FC = () => {
   const { lang, t } = useLanguage();
@@ -31,34 +53,7 @@ export const Publications: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<PublicationCategoryKey>('all');
   const [previewPub, setPreviewPub] = useState<PublicationItem | null>(null);
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
-
-  const [crossrefWorks, setCrossrefWorks] = useState<PublicationItem[]>([]);
-  const [isSyncing, setIsSyncing] = useState(true);
-  const [syncError, setSyncError] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
-
-  useEffect(() => {
-    let active = true;
-    setIsSyncing(true);
-    setSyncError(false);
-
-    fetchCrossrefPublications()
-      .then((items) => {
-        if (!active) return;
-        setCrossrefWorks(items);
-      })
-      .catch(() => {
-        if (!active) return;
-        setSyncError(true);
-      })
-      .finally(() => {
-        if (active) setIsSyncing(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,15 +69,7 @@ export const Publications: React.FC = () => {
     };
   }, [previewPub]);
 
-  const allPublications = useMemo(() => {
-    const curatedTitles = new Set(
-      curatedPublications.map((p) => p.title.id.toLowerCase().trim())
-    );
-    const uniqueCrossref = crossrefWorks.filter(
-      (item) => !curatedTitles.has(item.title.id.toLowerCase().trim())
-    );
-    return [...curatedPublications, ...uniqueCrossref];
-  }, [curatedPublications, crossrefWorks]);
+  const allPublications = curatedPublications;
 
   const filteredPublications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -124,33 +111,14 @@ export const Publications: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Live Crossref Sync Indicator */}
+      {/* Verified Publications Bar & Academic Profiles */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E7E2D8] bg-[#FBF9F5] px-4 py-3 text-xs">
-        <div className="flex items-center gap-2.5 text-[#57534E]">
-          {isSyncing ? (
-            <>
-              <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#B89552]" />
-              <span>{t(UI_TRANSLATIONS.works.syncLoading)}</span>
-            </>
-          ) : !syncError && crossrefWorks.length > 0 ? (
-            <>
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B89552] opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-700" />
-              </span>
-              <span className="font-medium text-[#0B1F2A]">
-                {t(UI_TRANSLATIONS.works.syncSuccessPrefix)}
-              </span>
-              <span className="text-[#57534E]">
-                (+{crossrefWorks.length} {t(UI_TRANSLATIONS.works.showingSuffix)})
-              </span>
-            </>
-          ) : (
-            <span>
-              {t(UI_TRANSLATIONS.works.showingPrefix)} {curatedPublications.length}{' '}
-              {t(UI_TRANSLATIONS.works.showingSuffix)}
-            </span>
-          )}
+        <div className="flex items-center gap-2 text-[#57534E]">
+          <FileText className="h-3.5 w-3.5 text-[#B89552]" />
+          <span className="font-medium text-[#0B1F2A]">
+            {t(UI_TRANSLATIONS.works.showingPrefix)} {curatedPublications.length}{' '}
+            {t(UI_TRANSLATIONS.works.showingSuffix)}
+          </span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -361,6 +329,22 @@ export const Publications: React.FC = () => {
                         {t(UI_TRANSLATIONS.works.preview)}
                       </motion.button>
 
+                      <motion.a
+                        href={buildWhatsAppShareUrl(pub, lang)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.97 }}
+                        aria-label={t({
+                          id: 'Bagikan modul PDF via WhatsApp',
+                          en: 'Share PDF via WhatsApp',
+                        })}
+                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-400 hover:bg-emerald-100/80 lg:flex-none"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        {t({ id: 'Share WA', en: 'Share WA' })}
+                      </motion.a>
+
                       <span className="hidden text-center text-[11px] text-[#57534E]/75 lg:block">
                         {isCrossref ? 'DOI Verified' : `PDF · ${pub.fileSize}`}
                       </span>
@@ -522,6 +506,15 @@ export const Publications: React.FC = () => {
                         {t(UI_TRANSLATIONS.works.openDoi)}
                       </a>
                     )}
+                    <a
+                      href={buildWhatsAppShareUrl(previewPub, lang)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-400 hover:bg-emerald-100"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      {t({ id: 'Share WA', en: 'Share WA' })}
+                    </a>
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.96 }}
