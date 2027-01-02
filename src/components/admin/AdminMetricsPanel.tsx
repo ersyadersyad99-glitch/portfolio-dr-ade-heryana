@@ -221,7 +221,10 @@ export const AdminMetricsPanel: React.FC<AdminMetricsPanelProps> = ({
                 min={0}
                 required
                 value={scCitations}
-                onChange={(e) => setScCitations(e.target.value)}
+                onChange={(e) => {
+                  setScCitations(e.target.value);
+                  setScAutoSync(false);
+                }}
                 className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
               />
             </div>
@@ -234,7 +237,10 @@ export const AdminMetricsPanel: React.FC<AdminMetricsPanelProps> = ({
                   min={0}
                   required
                   value={scHIndex}
-                  onChange={(e) => setScHIndex(e.target.value)}
+                  onChange={(e) => {
+                    setScHIndex(e.target.value);
+                    setScAutoSync(false);
+                  }}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -245,7 +251,10 @@ export const AdminMetricsPanel: React.FC<AdminMetricsPanelProps> = ({
                   min={0}
                   required
                   value={scI10Index}
-                  onChange={(e) => setScI10Index(e.target.value)}
+                  onChange={(e) => {
+                    setScI10Index(e.target.value);
+                    setScAutoSync(false);
+                  }}
                   className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -281,7 +290,10 @@ export const AdminMetricsPanel: React.FC<AdminMetricsPanelProps> = ({
                 type="text"
                 required
                 value={sintaOverall}
-                onChange={(e) => setSintaOverall(e.target.value)}
+                onChange={(e) => {
+                  setSintaOverall(e.target.value);
+                  setSintaAutoSync(false);
+                }}
                 placeholder="1.090"
                 className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
               />
@@ -295,7 +307,10 @@ export const AdminMetricsPanel: React.FC<AdminMetricsPanelProps> = ({
                 type="text"
                 required
                 value={sinta3Yr}
-                onChange={(e) => setSinta3Yr(e.target.value)}
+                onChange={(e) => {
+                  setSinta3Yr(e.target.value);
+                  setSintaAutoSync(false);
+                }}
                 placeholder="308"
                 className="mt-1 w-full rounded-lg border border-[#E7E2D8] bg-[#FBF9F5] px-3 py-2 text-sm focus:border-[#B89552] focus:bg-white focus:outline-none"
               />

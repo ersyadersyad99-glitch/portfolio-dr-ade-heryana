@@ -75,7 +75,6 @@ export const DEFAULT_ACADEMIC_METRICS: AcademicMetrics = {
 };
 
 const CACHE_KEY = 'ah_academic_metrics_v2';
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 min client session cache
 
 export function clearAcademicMetricsCache(): void {
   try {
@@ -93,23 +92,9 @@ export function formatEnglishNumber(num: number): string {
   return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
-export async function fetchAcademicMetrics(forceFresh = false): Promise<AcademicMetrics> {
-  if (!forceFresh) {
-    try {
-      const cachedRaw = sessionStorage.getItem(CACHE_KEY);
-      if (cachedRaw) {
-        const parsed = JSON.parse(cachedRaw) as { ts: number; data: AcademicMetrics };
-        if (Date.now() - parsed.ts < CACHE_TTL_MS && parsed.data?.scholar?.citations) {
-          return parsed.data;
-        }
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }
-
+export async function fetchAcademicMetrics(): Promise<AcademicMetrics> {
   try {
-    const res = await fetch('/api/metrics/academic', {
+    const res = await fetch(`/api/metrics/academic?_t=${Date.now()}`, {
       headers: { Accept: 'application/json' },
       cache: 'no-store',
     });
@@ -118,11 +103,6 @@ export async function fetchAcademicMetrics(forceFresh = false): Promise<Academic
     if (!contentType.includes('application/json')) return DEFAULT_ACADEMIC_METRICS;
     const data = (await res.json()) as AcademicMetrics;
     if (!data?.scholar?.citations) return DEFAULT_ACADEMIC_METRICS;
-    try {
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
-    } catch {
-      // ignore storage errors
-    }
     return data;
   } catch {
     return DEFAULT_ACADEMIC_METRICS;
